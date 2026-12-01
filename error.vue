@@ -118,7 +118,7 @@ const tituloEstado = computed(() => {
 })
 
 const encabezado = computed(() => {
-  if (es404.value) return 'El arco o pasillo que buscas no existe'
+  if (es404.value) return 'La pagina que buscas no existe'
   return 'Ocurrió un contratiempo temporal'
 })
 

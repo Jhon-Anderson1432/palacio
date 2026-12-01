@@ -1,6 +1,7 @@
 <template>
-  <main class="min-h-screen bg-neutral-950 text-white pt-24 px-4 sm:px-6 pb-20 overflow-x-hidden selection:bg-[#D4AF37] selection:text-black">
-    
+  <main
+    class="min-h-screen bg-neutral-950 text-white pt-24 px-4 sm:px-6 pb-20 overflow-x-hidden selection:bg-[#D4AF37] selection:text-black">
+
     <!-- Navbar limpia e institucional (sin buscador en la barra) -->
     <Navbar />
 
@@ -8,22 +9,12 @@
     <GaleriaHeader :t="t" />
 
     <!-- Panel de Filtros Unificado -->
-    <GaleriaFiltros
-      v-model:searchQuery="searchQuery"
-      v-model:filtroTipo="filtroTipo"
-      v-model:filtroArtista="filtroArtista"
-      v-model:filtroTecnica="filtroTecnica"
-      v-model:filtroPrecio="filtroPrecio"
-      v-model:busquedaArtistaTexto="busquedaArtistaTexto"
-      :artistasFiltrados="artistasFiltrados"
-      :listaTecnicas="listaTecnicas"
-      :opcionesPrecio="opcionesPrecio"
-      :etiquetaPrecioActual="etiquetaPrecioActual"
-      :hayFiltrosActivos="hayFiltrosActivos"
-      :totalResultados="obrasProcesadas.length"
-      :t="t"
-      @limpiarFiltros="limpiarTodosLosFiltros"
-    />
+    <GaleriaFiltros v-model:searchQuery="searchQuery" v-model:filtroTipo="filtroTipo"
+      v-model:filtroArtista="filtroArtista" v-model:filtroTecnica="filtroTecnica" v-model:filtroPrecio="filtroPrecio"
+      v-model:busquedaArtistaTexto="busquedaArtistaTexto" :artistasFiltrados="artistasFiltrados"
+      :listaTecnicas="listaTecnicas" :opcionesPrecio="opcionesPrecio" :etiquetaPrecioActual="etiquetaPrecioActual"
+      :hayFiltrosActivos="hayFiltrosActivos" :totalResultados="obrasProcesadas.length" :t="t"
+      @limpiarFiltros="limpiarTodosLosFiltros" />
 
     <!-- Indicador de carga SSR y Cliente -->
     <div v-if="status === 'pending'" class="flex flex-col items-center justify-center py-20 space-y-4 text-[#D4AF37]">
@@ -32,32 +23,21 @@
     </div>
 
     <!-- Catálogo de Obras Indexable por Google -->
-    <section id="catalogo-obras" v-else-if="obrasFiltradas.length > 0" class="relative z-10 max-w-7xl mx-auto flex flex-col" aria-label="Catálogo de Obras de Arte">
-      <GaleriaGrid
-        :obras="obrasFiltradas"
-        :componenteActivo="componenteActivo"
-        :idiomaGlobal="idiomaGlobal"
-        :t="t"
-      />
+    <section id="catalogo-obras" v-else-if="obrasFiltradas.length > 0"
+      class="relative z-10 max-w-7xl mx-auto flex flex-col" aria-label="Catálogo de Obras de Arte">
+      <GaleriaGrid :obras="obrasFiltradas" :componenteActivo="componenteActivo" :idiomaGlobal="idiomaGlobal" :t="t" />
 
       <!-- Sistema de Paginación Numérica -->
-      <GaleriaPaginacion
-        :paginaActual="paginaActual"
-        :totalPaginas="totalPaginas"
-        :paginasVisibles="paginasVisibles"
-        :t="t"
-        @cambiarPagina="irAPagina"
-      />
+      <GaleriaPaginacion :paginaActual="paginaActual" :totalPaginas="totalPaginas" :paginasVisibles="paginasVisibles"
+        :t="t" @cambiarPagina="irAPagina" />
     </section>
 
     <!-- Estado sin resultados -->
     <div v-else class="max-w-7xl mx-auto text-center py-28 space-y-4">
       <div class="text-5xl mb-4 opacity-40">🖼️</div>
       <p class="text-neutral-400 font-serif text-2xl italic">{{ t.noResults }}</p>
-      <button 
-        @click="limpiarTodosLosFiltros" 
-        class="inline-flex items-center gap-2 px-6 py-3 bg-[#D4AF37] text-black uppercase tracking-widest text-xs font-bold rounded-full mt-4 hover:bg-white transition-all shadow-[0_0_15px_rgba(212,175,55,0.3)] focus:outline-none"
-      >
+      <button @click="limpiarTodosLosFiltros"
+        class="inline-flex items-center gap-2 px-6 py-3 bg-[#D4AF37] text-black uppercase tracking-widest text-xs font-bold rounded-full mt-4 hover:bg-white transition-all shadow-[0_0_15px_rgba(212,175,55,0.3)] focus:outline-none">
         <span>Ver todas las obras</span>
       </button>
     </div>
@@ -82,6 +62,7 @@ useSeoMeta({
 })
 
 const route = useRoute();
+const router = useRouter();
 const supabase = useSupabaseClient()
 const idiomaGlobal = useState('idiomaGlobal', () => 'es')
 
@@ -100,8 +81,8 @@ const limitePorPagina = 12
 
 // === TRADUCCIONES EN 4 IDIOMAS ===
 const traducciones = {
-  es: { 
-    seoTitle: 'Galería de Arte', 
+  es: {
+    seoTitle: 'Galería de Arte',
     seoSubtitle: 'Exposiciones, Museo y Venta de Obras en Medellín',
     searchPlaceholder: 'Busca por título, artista o palabras clave...',
     categoryLabel: 'Colección',
@@ -111,27 +92,27 @@ const traducciones = {
     noArtistsFound: 'No hay coincidencias',
     allTechniques: 'Todas las Técnicas',
     allPrices: 'Todos los Precios',
-    filterAll: 'Todas', 
-    filterPaintings: 'Pinturas', 
-    filterSculptures: 'Esculturas', 
-    clearFilter: 'Quitar Filtros', 
-    syncing: 'Sincronizando galería...', 
-    paintingLabel: 'Pintura', 
-    sculptureLabel: 'Escultura', 
-    by: 'Por', 
-    techniqueLabel: 'Técnica', 
-    dimensionsLabel: 'Medidas', 
-    detailsBtn: 'Ver detalles', 
-    noResults: 'No encontramos obras con estos parámetros.', 
-    priceLow: 'Menos de $1,000 USD', 
-    priceMed: '$1,000 - $5,000 USD', 
-    priceHigh: 'Más de $5,000 USD', 
-    prevPage: 'Anterior', 
+    filterAll: 'Todas',
+    filterPaintings: 'Pinturas',
+    filterSculptures: 'Esculturas',
+    clearFilter: 'Quitar Filtros',
+    syncing: 'Sincronizando galería...',
+    paintingLabel: 'Pintura',
+    sculptureLabel: 'Escultura',
+    by: 'Por',
+    techniqueLabel: 'Técnica',
+    dimensionsLabel: 'Medidas',
+    detailsBtn: 'Ver detalles',
+    noResults: 'No encontramos obras con estos parámetros.',
+    priceLow: 'Menos de $1,000 USD',
+    priceMed: '$1,000 - $5,000 USD',
+    priceHigh: 'Más de $5,000 USD',
+    prevPage: 'Anterior',
     nextPage: 'Siguiente',
     resultsCount: 'obras encontradas'
   },
-  en: { 
-    seoTitle: 'Art Gallery', 
+  en: {
+    seoTitle: 'Art Gallery',
     seoSubtitle: 'Exhibitions, Museum and Art Sales in Medellin',
     searchPlaceholder: 'Search by title, artist or keywords...',
     categoryLabel: 'Collection',
@@ -141,27 +122,27 @@ const traducciones = {
     noArtistsFound: 'No matches found',
     allTechniques: 'All Techniques',
     allPrices: 'All Prices',
-    filterAll: 'All', 
-    filterPaintings: 'Paintings', 
-    filterSculptures: 'Sculptures', 
-    clearFilter: 'Clear Filters', 
-    syncing: 'Syncing gallery...', 
-    paintingLabel: 'Painting', 
-    sculptureLabel: 'Sculpture', 
-    by: 'By', 
-    techniqueLabel: 'Technique', 
-    dimensionsLabel: 'Dimensions', 
-    detailsBtn: 'View details', 
-    noResults: 'No artworks found matching these parameters.', 
-    priceLow: 'Under $1,000 USD', 
-    priceMed: '$1,000 - $5,000 USD', 
-    priceHigh: 'Over $5,000 USD', 
-    prevPage: 'Previous', 
+    filterAll: 'All',
+    filterPaintings: 'Paintings',
+    filterSculptures: 'Sculptures',
+    clearFilter: 'Clear Filters',
+    syncing: 'Syncing gallery...',
+    paintingLabel: 'Painting',
+    sculptureLabel: 'Sculpture',
+    by: 'By',
+    techniqueLabel: 'Technique',
+    dimensionsLabel: 'Dimensions',
+    detailsBtn: 'View details',
+    noResults: 'No artworks found matching these parameters.',
+    priceLow: 'Under $1,000 USD',
+    priceMed: '$1,000 - $5,000 USD',
+    priceHigh: 'Over $5,000 USD',
+    prevPage: 'Previous',
     nextPage: 'Next',
     resultsCount: 'artworks found'
   },
-  fr: { 
-    seoTitle: 'Galerie d\'Art', 
+  fr: {
+    seoTitle: 'Galerie d\'Art',
     seoSubtitle: 'Expositions, Musée et Vente d\'Art à Medellín',
     searchPlaceholder: 'Rechercher par titre, artiste ou mots-clés...',
     categoryLabel: 'Collection',
@@ -171,27 +152,27 @@ const traducciones = {
     noArtistsFound: 'Aucune correspondance',
     allTechniques: 'Toutes les Techniques',
     allPrices: 'Tous les Prix',
-    filterAll: 'Toutes', 
-    filterPaintings: 'Peintures', 
-    filterSculptures: 'Sculptures', 
-    clearFilter: 'Effacer les filtres', 
-    syncing: 'Synchronisation...', 
-    paintingLabel: 'Peinture', 
-    sculptureLabel: 'Sculpture', 
-    by: 'Par', 
-    techniqueLabel: 'Technique', 
-    dimensionsLabel: 'Dimensions', 
-    detailsBtn: 'Voir les détails', 
-    noResults: 'Aucune œuvre trouvée.', 
-    priceLow: 'Moins de 1 000 $ USD', 
-    priceMed: '1 000 $ - 5 000 $ USD', 
-    priceHigh: 'Plus de 5 000 $ USD', 
-    prevPage: 'Précédent', 
+    filterAll: 'Toutes',
+    filterPaintings: 'Peintures',
+    filterSculptures: 'Sculptures',
+    clearFilter: 'Effacer les filtres',
+    syncing: 'Synchronisation...',
+    paintingLabel: 'Peinture',
+    sculptureLabel: 'Sculpture',
+    by: 'Par',
+    techniqueLabel: 'Technique',
+    dimensionsLabel: 'Dimensions',
+    detailsBtn: 'Voir les détails',
+    noResults: 'Aucune œuvre trouvée.',
+    priceLow: 'Moins de 1 000 $ USD',
+    priceMed: '1 000 $ - 5 000 $ USD',
+    priceHigh: 'Plus de 5 000 $ USD',
+    prevPage: 'Précédent',
     nextPage: 'Suivant',
     resultsCount: 'œuvres trouvées'
   },
-  ja: { 
-    seoTitle: 'アートギャラリー', 
+  ja: {
+    seoTitle: 'アートギャラリー',
     seoSubtitle: 'メデジンの展覧会、美術館、アート販売',
     searchPlaceholder: 'タイトル、アーティスト、キーワードで検索...',
     categoryLabel: 'コレクション',
@@ -201,22 +182,22 @@ const traducciones = {
     noArtistsFound: '一致するアーティストはいません',
     allTechniques: 'すべての手法',
     allPrices: 'すべての価格',
-    filterAll: 'すべて', 
-    filterPaintings: '絵画', 
-    filterSculptures: '彫刻', 
-    clearFilter: 'フィルター解除', 
-    syncing: 'ギャラリーを同期中...', 
-    paintingLabel: '絵画', 
-    sculptureLabel: '彫刻', 
-    by: '作', 
-    techniqueLabel: '手法', 
-    dimensionsLabel: '寸法', 
-    detailsBtn: '詳細を見る', 
-    noResults: '条件に一致する作品はありません。', 
-    priceLow: '1,000 USD未満', 
-    priceMed: '1,000 - 5,000 USD', 
-    priceHigh: '5,000 USD以上', 
-    prevPage: '前へ', 
+    filterAll: 'すべて',
+    filterPaintings: '絵画',
+    filterSculptures: '彫刻',
+    clearFilter: 'フィルター解除',
+    syncing: 'ギャラリーを同期中...',
+    paintingLabel: '絵画',
+    sculptureLabel: '彫刻',
+    by: '作',
+    techniqueLabel: '手法',
+    dimensionsLabel: '寸法',
+    detailsBtn: '詳細を見る',
+    noResults: '条件に一致する作品はありません。',
+    priceLow: '1,000 USD未満',
+    priceMed: '1,000 - 5,000 USD',
+    priceHigh: '5,000 USD以上',
+    prevPage: '前へ',
     nextPage: '次へ',
     resultsCount: '件の作品'
   }
@@ -231,7 +212,7 @@ const { data: obrasData, status } = await useAsyncData('obras-galeria', async ()
       .from('obras')
       .select('id, titulo, titulo_en, titulo_fr, titulo_ja, autor, tecnica, medidas, precio, tipo, imagen_1, imagen_2, imagen_3')
       .order('titulo', { ascending: true })
-    
+
     if (error) {
       console.error('Error cargando galería:', error.message)
       return []
@@ -292,7 +273,29 @@ const limpiarTodosLosFiltros = () => {
   filtroTecnica.value = 'Todos'
   filtroPrecio.value = 'Todos'
   paginaActual.value = 1
+  if (route.query.artista) {
+    router.replace({ query: {} })
+  }
 }
+
+// Prefiltro por artista desde URL (?artista=...)
+const aplicarFiltroArtistaDesdeQuery = (artistaQuery) => {
+  if (typeof artistaQuery === 'string' && artistaQuery.trim() !== '') {
+    const limpio = artistaQuery.trim().toLowerCase()
+    const matchExacto = listaArtistas.value.find(a => a.trim().toLowerCase() === limpio)
+    const valorArtista = matchExacto || artistaQuery.trim()
+    filtroArtista.value = valorArtista
+    busquedaArtistaTexto.value = valorArtista
+  }
+}
+
+aplicarFiltroArtistaDesdeQuery(route.query.artista)
+
+watch(() => route.query.artista, (nuevoArtista) => {
+  if (nuevoArtista) {
+    aplicarFiltroArtistaDesdeQuery(nuevoArtista)
+  }
+})
 
 // === 4. LÓGICA DE FILTRADO MULTIDIMENSIONAL ===
 const obrasProcesadas = computed(() => {
@@ -304,7 +307,8 @@ const obrasProcesadas = computed(() => {
   }
 
   if (filtroArtista.value !== 'Todos') {
-    filtradas = filtradas.filter(o => o.autor === filtroArtista.value)
+    const objetivo = filtroArtista.value.trim().toLowerCase()
+    filtradas = filtradas.filter(o => (o.autor || '').trim().toLowerCase() === objetivo)
   }
 
   if (filtroTecnica.value !== 'Todos') {
@@ -323,9 +327,9 @@ const obrasProcesadas = computed(() => {
 
   if (searchQuery.value && searchQuery.value.trim() !== '') {
     const term = searchQuery.value.toLowerCase().trim()
-    filtradas = filtradas.filter(o => 
-      o.titulo?.toLowerCase().includes(term) || 
-      o.autor?.toLowerCase().includes(term) || 
+    filtradas = filtradas.filter(o =>
+      o.titulo?.toLowerCase().includes(term) ||
+      o.autor?.toLowerCase().includes(term) ||
       o.tecnica?.toLowerCase().includes(term) ||
       o.titulo_en?.toLowerCase().includes(term)
     )
@@ -379,7 +383,7 @@ const scrollSuaveArriba = () => {
 
   const inicio = window.scrollY || window.pageYOffset
   const catalogoEl = document.getElementById('catalogo-obras')
-  const fin = catalogoEl 
+  const fin = catalogoEl
     ? Math.max(0, catalogoEl.getBoundingClientRect().top + inicio - 95)
     : 0
 
@@ -469,7 +473,7 @@ onBeforeUnmount(() => {
 })
 
 definePageMeta({
-  layout: false 
+  layout: false
 })
 </script>
 
