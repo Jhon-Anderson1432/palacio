@@ -4,7 +4,7 @@
     <Navbar />
 
     <header class="text-center mb-24 px-5 mt-8">
-      <h1 class="text-4xl md:text-6xl font-light tracking-[0.15em] uppercase mb-6 text-[#D4AF37] drop-shadow-[0_0_20px_rgba(212,175,55,0.25)]">
+      <h1 class="text-4xl md:text-6xl font-serif font-light tracking-[0.15em] uppercase mb-6 text-[#D4AF37] drop-shadow-[0_0_20px_rgba(212,175,55,0.25)]">
         {{ t.title }}
       </h1>
       <p class="text-neutral-400 font-light tracking-[0.2em] uppercase text-xs md:text-sm max-w-3xl mx-auto leading-relaxed drop-shadow-sm">
@@ -41,7 +41,7 @@
               </figure>
               
               <div :class="index % 2 === 0 ? 'md:text-right' : 'md:text-left'">
-                <time :datetime="item.year" class="text-[#D4AF37] font-bold text-3xl md:text-4xl tracking-[0.15em] block mb-4 drop-shadow-md">
+                <time :datetime="item.year" class="text-[#D4AF37] font-serif font-bold text-3xl md:text-4xl tracking-[0.15em] block mb-4 drop-shadow-md">
                   {{ item.year }}
                 </time>
                 <h2 class="text-white text-2xl md:text-3xl font-serif font-light uppercase tracking-widest mb-5 group-hover:text-[#D4AF37] transition-colors duration-500">
