@@ -61,7 +61,15 @@
           <div class="space-y-3 text-[11px] font-light">
             <p itemprop="streetAddress">{{ t.address }}</p>
             <p>
-              <a href="tel:+573116390177" class="hover:text-[#D4AF37] transition-colors focus:outline-none" aria-label="Llamar al Palacio Nacional">+57 311 639 0177</a>
+              <a
+                href="https://wa.me/573116390177"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex items-center gap-1.5 hover:text-[#D4AF37] transition-colors focus:outline-none focus:text-[#D4AF37]"
+                :aria-label="t.whatsappAria"
+              >
+                <span>+57 311 639 0177</span>
+              </a>
             </p>
             <p>
               <a href="mailto:ccpalacional@gmail.com" class="hover:text-[#D4AF37] transition-colors truncate focus:outline-none" aria-label="Enviar correo al Palacio Nacional">ccpalacional@gmail.com</a>
@@ -105,6 +113,7 @@ const TRADUCCIONES = {
     desc: 'Bienvenido a uno de los tesoros arquitectónicos más icónicos de Medellín. Inaugurado en 1933 y diseñado por el arquitecto belga Agustín Goovaerts.',
     explore: 'Explorar', history: 'Nuestra Historia', collections: 'Colecciones', events: 'Nuestros eventos', locations: 'Sedes', galleries: 'Galerías', faq: 'Preguntas frecuentes', contact: 'Contacto',
     contactTitle: 'Contacto', address: 'Cra. 52 #48-45, La Candelaria, Medellín',
+    whatsappAria: 'Escribir por WhatsApp al Palacio Nacional',
     hoursTitle: 'Horario', hours: 'Diario: 9.00 AM–7.00 PM',
     rights: 'Copyright © Palacio Nacional, Todos los derechos reservados.',
     terms: 'Términos & condiciones | Política de privacidad | Términos de uso'
@@ -113,6 +122,7 @@ const TRADUCCIONES = {
     desc: 'Welcome to one of the most iconic architectural treasures of Medellin. Opened in 1933 and designed by Belgian architect Agustín Goovaerts.',
     explore: 'Explore', history: 'Our History', collections: 'Collections', events: 'Our Events', locations: 'Locations', galleries: 'Galleries', faq: 'FAQ', contact: 'Contact',
     contactTitle: 'Contact', address: 'Cra. 52 #48-45, La Candelaria, Medellin',
+    whatsappAria: 'Message Palacio Nacional on WhatsApp',
     hoursTitle: 'Hours', hours: 'Daily: 9.00 AM–7.00 PM',
     rights: 'Copyright © Palacio Nacional, All rights reserved.',
     terms: 'Terms & conditions | Privacy policy | Terms of use'
@@ -121,6 +131,7 @@ const TRADUCCIONES = {
     desc: 'Bienvenue dans l\'un des trésors architecturaux les plus emblématiques de Medellín. Inauguré en 1933 et conçu par l\'architecte belge Agustín Goovaerts.',
     explore: 'Explorer', history: 'Notre Histoire', collections: 'Collections', events: 'Nos Événements', locations: 'Sites', galleries: 'Galeries', faq: 'FAQ', contact: 'Contact',
     contactTitle: 'Contact', address: 'Cra. 52 #48-45, La Candelaria, Medellín',
+    whatsappAria: 'Écrire au Palacio Nacional sur WhatsApp',
     hoursTitle: 'Horaires', hours: 'Tous les jours: 9.00 AM–7.00 PM',
     rights: 'Copyright © Palacio Nacional, Tous droits réservés.',
     terms: 'Termes & conditions | Politique de confidentialité | Conditions d\'utilisation'
@@ -129,6 +140,7 @@ const TRADUCCIONES = {
     desc: 'メデジンで最も象徴的な建築の宝物の一つへようこそ。1933年にオープンし、ベルギーの建築家アグスティン・ゴーヴァルツによって設計されました。',
     explore: '探索', history: '私たちの歴史', collections: 'コレクション', events: 'イベント', locations: '拠点', galleries: 'ギャラリー', faq: 'よくある質問', contact: '連絡先',
     contactTitle: '連絡先', address: 'Cra. 52 #48-45, La Candelaria, Medellín',
+    whatsappAria: 'WhatsAppでPalacio Nacionalにメッセージを送る',
     hoursTitle: '営業時間', hours: '毎日: 9.00 AM–7.00 PM',
     rights: '著作権 © Palacio Nacional、無断複写・転載を禁じます。',
     terms: '利用規約 | プライバシーポリシー | 利用条件'
@@ -162,7 +174,12 @@ useHead({
           "addressRegion": "Antioquia",
           "addressCountry": "CO"
         },
-        "telephone": "+573116390177"
+        "contactPoint": {
+          "@type": "ContactPoint",
+          "contactType": "customer service",
+          "url": "https://wa.me/573116390177",
+          "availableLanguage": ["Spanish", "English", "French", "Japanese"]
+        }
       })
     }
   ]
