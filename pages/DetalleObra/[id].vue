@@ -307,6 +307,7 @@ import { Autoplay, EffectFade } from 'swiper/modules';
 import 'swiper/css';
 import 'swiper/css/effect-fade';
 import { formatoTitulo } from '~/utils/formatoTexto';
+import { sanearIdRuta } from '~/utils/seguridadInput';
 
 const modules = [Autoplay, EffectFade];
 const route = useRoute();
@@ -335,10 +336,13 @@ const t = computed(() => traducciones[idiomaGlobal.value] || traducciones['es'])
 const { data: obra } = await useAsyncData(
   `obra-${route.params.id}`,
   async () => {
+    const idObra = sanearIdRuta(route.params.id)
+    if (!idObra) return null
+
     const { data, error } = await supabase
       .from('obras')
       .select('id, titulo, titulo_en, titulo_fr, titulo_ja, autor, tipo, tecnica, medidas, medidas_en, medidas_fr, medidas_ja, precio, imagen_1, imagen_2, imagen_3')
-      .eq('id', route.params.id)
+      .eq('id', idObra)
       .single()
 
     if (error) return null
@@ -606,15 +610,16 @@ const preguntarPorWhatsApp = () => {
 }
 
 const registrarVisita = async () => {
-  if (!route.params.id) return
-  const claveSesion = `visita_obra_${route.params.id}`
+  const idObra = sanearIdRuta(route.params.id)
+  if (!idObra) return
+  const claveSesion = `visita_obra_${idObra}`
   if (typeof window !== 'undefined' && window.sessionStorage) {
     if (sessionStorage.getItem(claveSesion)) return
     sessionStorage.setItem(claveSesion, '1')
   }
 
   try {
-    await supabase.rpc('incrementar_visita_obra', { id_obra: route.params.id })
+    await supabase.rpc('incrementar_visita_obra', { id_obra: idObra })
   } catch (e) {
     console.warn('Registro de visita no disponible:', e)
   }

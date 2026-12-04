@@ -44,6 +44,7 @@
           <input 
             v-model="busquedaTexto"
             type="text" 
+            maxlength="120"
             :placeholder="t.searchPlaceholder"
             class="w-full bg-transparent text-white placeholder-neutral-500 text-xs sm:text-sm px-3 sm:px-4 py-2 outline-none focus:ring-0"
             aria-label="Buscar en preguntas frecuentes"
@@ -196,6 +197,8 @@
 </template>
 
 <script setup>
+import { sanearTextoPlano } from '~/utils/seguridadInput'
+
 // Desactiva el layout global para renderizar la página a medida
 definePageMeta({
   layout: false
@@ -647,7 +650,7 @@ const preguntasFiltradas = computed(() => {
   }
 
   // Filtro por búsqueda de texto
-  const q = busquedaTexto.value.toLowerCase().trim()
+  const q = sanearTextoPlano(busquedaTexto.value, { maxLongitud: 120 }).toLowerCase()
   if (q) {
     resultado = resultado.filter(p => 
       p.pregunta.toLowerCase().includes(q) || 

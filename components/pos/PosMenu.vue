@@ -6,6 +6,7 @@
         <input 
           v-model="busquedaMenu"
           type="text" 
+          maxlength="100"
           placeholder="Buscar plato, bebida, ingrediente..."
           class="w-full bg-white/5 border border-white/10 rounded-full py-3.5 pl-12 pr-4 text-sm outline-none focus:border-[#D4AF37]/50 focus:bg-white/10 focus:ring-4 focus:ring-[#D4AF37]/10 transition-all duration-300 text-white placeholder:text-neutral-500 font-light shadow-inner"
         />

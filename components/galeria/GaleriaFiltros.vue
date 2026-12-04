@@ -10,6 +10,7 @@
           :value="searchQuery"
           @input="$emit('update:searchQuery', $event.target.value)"
           type="text" 
+          maxlength="100"
           :placeholder="t.searchPlaceholder"
           class="w-full bg-[#141414] border border-white/15 focus:border-[#D4AF37] focus:bg-[#1a1a1a] rounded-full py-3.5 pl-12 pr-10 text-white text-xs md:text-sm outline-none transition-all duration-300 font-light placeholder:text-neutral-500 shadow-inner focus:ring-2 focus:ring-[#D4AF37]/20"
         />
@@ -90,6 +91,7 @@
               @focus="abrirDropdownArtista"
               @input="onInputArtista"
               type="text" 
+              maxlength="80"
               :placeholder="filtroArtista === 'Todos' ? t.artistPlaceholder : filtroArtista"
               class="w-full bg-[#141414] border border-white/15 focus:border-[#D4AF37] rounded-2xl py-3 pl-10 pr-9 text-white text-xs outline-none transition-all font-light placeholder:text-neutral-400 shadow-inner"
               :class="{ 'border-[#D4AF37] ring-2 ring-[#D4AF37]/20': dropdownArtistaAbierto }"

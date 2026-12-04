@@ -47,6 +47,7 @@
               v-model="form.nombre"
               type="text"
               required
+              maxlength="80"
               autocomplete="name"
               @input="limpiarErrorCampo('nombre')"
               :placeholder="t.formNamePlaceholder"
@@ -73,6 +74,7 @@
               v-model="form.email"
               type="email"
               required
+              maxlength="120"
               autocomplete="email"
               @input="limpiarErrorCampo('email')"
               :placeholder="t.formEmailPlaceholder"
@@ -100,6 +102,7 @@
             v-model="form.mensaje"
             required
             rows="4"
+            maxlength="1000"
             @input="limpiarErrorCampo('mensaje')"
             :placeholder="t.formMsgPlaceholder"
             :aria-invalid="Boolean(errores.mensaje)"
@@ -163,6 +166,8 @@
 </template>
 
 <script setup>
+import { sanearTextoPlano } from '~/utils/seguridadInput'
+
 const props = defineProps({
   t: {
     type: Object,
@@ -194,10 +199,14 @@ const limpiarErrorCampo = (campo) => {
   }
 }
 
+const obtenerCamposSaneados = () => ({
+  nombre: sanearTextoPlano(form.value.nombre, { maxLongitud: 80 }),
+  email: sanearTextoPlano(form.value.email, { maxLongitud: 120 }).replace(/\s+/g, ''),
+  mensaje: sanearTextoPlano(form.value.mensaje, { maxLongitud: 1000, permitirSaltos: true })
+})
+
 const validarFormulario = () => {
-  const nombre = form.value.nombre.trim()
-  const email = form.value.email.trim()
-  const mensaje = form.value.mensaje.trim()
+  const { nombre, email, mensaje } = obtenerCamposSaneados()
   const regexEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
   const nuevosErrores = {
@@ -217,10 +226,8 @@ const validarFormulario = () => {
 }
 
 const construirMensajeEstructurado = () => {
-  const etiquetaMotivo = props.t.topics[motivoSeleccionado.value]?.label || ''
-  const nombre = form.value.nombre.trim()
-  const email = form.value.email.trim()
-  const mensaje = form.value.mensaje.trim()
+  const etiquetaMotivo = sanearTextoPlano(props.t.topics[motivoSeleccionado.value]?.label || '', { maxLongitud: 80 })
+  const { nombre, email, mensaje } = obtenerCamposSaneados()
 
   const textoCompleto = [
     props.t.waGreeting,

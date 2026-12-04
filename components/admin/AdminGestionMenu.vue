@@ -172,12 +172,12 @@
                 sub.nombre }}</option>
             </select>
 
-            <input v-model.number="formGastro.precio" type="number" placeholder="PRECIO (NÚMEROS)"
+            <input v-model.number="formGastro.precio" type="number" min="0" step="any" placeholder="PRECIO (NÚMEROS)"
               class="w-full bg-white/5 border border-white/10 p-3 rounded-xl outline-none text-xs md:text-sm text-white focus:border-[#D4AF37]/50 focus:ring-2 focus:ring-[#D4AF37]/20 uppercase transition-all"
               required>
           </div>
 
-          <input v-model="formGastro.etiqueta" placeholder="ETIQUETA (EJ: NUEVO, RECOMENDADO)"
+          <input v-model="formGastro.etiqueta" maxlength="40" placeholder="ETIQUETA (EJ: NUEVO, RECOMENDADO)"
             class="w-full bg-white/5 border border-white/10 p-3 rounded-xl outline-none text-xs md:text-sm text-white focus:border-[#D4AF37]/50 focus:ring-2 focus:ring-[#D4AF37]/20 uppercase transition-all">
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6 border-t border-white/10 pt-6">
@@ -186,10 +186,10 @@
               <h4 class="text-[10px] text-neutral-400 font-bold uppercase tracking-widest mb-2 flex items-center gap-2">
                 <span class="text-lg">🇪🇸</span> ESPAÑOL
               </h4>
-              <input v-model="formGastro.nombre" placeholder="NOMBRE DEL PLATO"
+              <input v-model="formGastro.nombre" maxlength="120" placeholder="NOMBRE DEL PLATO"
                 class="w-full bg-black/50 border border-white/10 p-3 rounded-lg outline-none text-xs md:text-sm text-white focus:border-[#D4AF37]/50 focus:ring-2 focus:ring-[#D4AF37]/20 uppercase transition-all"
                 required>
-              <textarea v-model="formGastro.descripcion" placeholder="DESCRIPCIÓN" rows="2"
+              <textarea v-model="formGastro.descripcion" maxlength="400" placeholder="DESCRIPCIÓN" rows="2"
                 class="w-full bg-black/50 border border-white/10 p-3 rounded-lg outline-none text-xs md:text-sm text-white focus:border-[#D4AF37]/50 focus:ring-2 focus:ring-[#D4AF37]/20 uppercase resize-none transition-all"></textarea>
             </div>
 
@@ -197,9 +197,9 @@
               <h4 class="text-[10px] text-neutral-400 font-bold uppercase tracking-widest mb-2 flex items-center gap-2">
                 <span class="text-lg">🇺🇸</span> ENGLISH
               </h4>
-              <input v-model="formGastro.nombre_en" placeholder="DISH NAME"
+              <input v-model="formGastro.nombre_en" maxlength="120" placeholder="DISH NAME"
                 class="w-full bg-black/50 border border-white/10 p-3 rounded-lg outline-none text-xs md:text-sm text-[#D4AF37] focus:border-[#D4AF37]/50 focus:ring-2 focus:ring-[#D4AF37]/20 uppercase italic transition-all">
-              <textarea v-model="formGastro.descripcion_en" placeholder="DESCRIPTION" rows="2"
+              <textarea v-model="formGastro.descripcion_en" maxlength="400" placeholder="DESCRIPTION" rows="2"
                 class="w-full bg-black/50 border border-white/10 p-3 rounded-lg outline-none text-xs md:text-sm text-[#D4AF37] focus:border-[#D4AF37]/50 focus:ring-2 focus:ring-[#D4AF37]/20 uppercase italic resize-none transition-all"></textarea>
             </div>
 
@@ -207,9 +207,9 @@
               <h4 class="text-[10px] text-neutral-400 font-bold uppercase tracking-widest mb-2 flex items-center gap-2">
                 <span class="text-lg">🇫🇷</span> FRANÇAIS
               </h4>
-              <input v-model="formGastro.nombre_fr" placeholder="NOM DU PLAT"
+              <input v-model="formGastro.nombre_fr" maxlength="120" placeholder="NOM DU PLAT"
                 class="w-full bg-black/50 border border-white/10 p-3 rounded-lg outline-none text-xs md:text-sm text-white focus:border-[#D4AF37]/50 focus:ring-2 focus:ring-[#D4AF37]/20 uppercase transition-all">
-              <textarea v-model="formGastro.descripcion_fr" placeholder="DESCRIPTION" rows="2"
+              <textarea v-model="formGastro.descripcion_fr" maxlength="400" placeholder="DESCRIPTION" rows="2"
                 class="w-full bg-black/50 border border-white/10 p-3 rounded-lg outline-none text-xs md:text-sm text-white focus:border-[#D4AF37]/50 focus:ring-2 focus:ring-[#D4AF37]/20 uppercase resize-none transition-all"></textarea>
             </div>
 
@@ -217,9 +217,9 @@
               <h4 class="text-[10px] text-neutral-400 font-bold uppercase tracking-widest mb-2 flex items-center gap-2">
                 <span class="text-lg">🇯🇵</span> 日本語
               </h4>
-              <input v-model="formGastro.nombre_ja" placeholder="料理の名前"
+              <input v-model="formGastro.nombre_ja" maxlength="120" placeholder="料理の名前"
                 class="w-full bg-black/50 border border-white/10 p-3 rounded-lg outline-none text-xs md:text-sm text-white focus:border-[#D4AF37]/50 focus:ring-2 focus:ring-[#D4AF37]/20 uppercase transition-all">
-              <textarea v-model="formGastro.descripcion_ja" placeholder="説明" rows="2"
+              <textarea v-model="formGastro.descripcion_ja" maxlength="400" placeholder="説明" rows="2"
                 class="w-full bg-black/50 border border-white/10 p-3 rounded-lg outline-none text-xs md:text-sm text-white focus:border-[#D4AF37]/50 focus:ring-2 focus:ring-[#D4AF37]/20 uppercase resize-none transition-all"></textarea>
             </div>
 
@@ -242,6 +242,7 @@
 
 <script setup>
 import { formatoTitulo, formatoParrafo } from '~/utils/formatoTexto'
+import { sanearTextoPlano, validarLocalPermitido } from '~/utils/seguridadInput'
 
 const props = defineProps({
   rolUsuario: {
@@ -316,7 +317,13 @@ const fetchGastronomia = async () => {
   let query = supabase.from('menu_gastronomia').select('*').order('created_at', { ascending: false }).limit(10000)
 
   if (props.rolUsuario === 'admin_cafe' && props.localAsignado) {
-    query = query.ilike('local', `%${props.localAsignado}%`)
+    const localValido = validarLocalPermitido(props.localAsignado)
+    if (!localValido) {
+      todosLosPlatos.value = []
+      cargandoGastro.value = false
+      return
+    }
+    query = query.ilike('local', `%${localValido}%`)
   }
 
   const { data } = await query
@@ -443,14 +450,21 @@ const guardarGastro = async () => {
     const payload = { ...formGastro.value }
 
     if (props.rolUsuario === 'admin_cafe') {
-      payload.local = props.localAsignado
-    } else {
-      if (!payload.locales || payload.locales.length === 0) {
-        alert("Por favor, selecciona al menos un establecimiento.")
+      const localValido = validarLocalPermitido(props.localAsignado)
+      if (!localValido) {
+        alert("Establecimiento asignado no válido.")
         enviandoGastro.value = false
         return
       }
-      payload.local = payload.locales.join(',')
+      payload.local = localValido
+    } else {
+      const localesValidos = (payload.locales || []).map(validarLocalPermitido).filter(Boolean)
+      if (localesValidos.length === 0) {
+        alert("Por favor, selecciona al menos un establecimiento válido.")
+        enviandoGastro.value = false
+        return
+      }
+      payload.local = localesValidos.join(',')
     }
     delete payload.locales
 
@@ -462,15 +476,28 @@ const guardarGastro = async () => {
       return;
     }
 
-    payload.nombre = formatoTitulo(payload.nombre)
-    payload.descripcion = formatoParrafo(payload.descripcion)
-    if (payload.nombre_en) payload.nombre_en = formatoTitulo(payload.nombre_en)
-    if (payload.descripcion_en) payload.descripcion_en = formatoParrafo(payload.descripcion_en)
-    if (payload.nombre_fr) payload.nombre_fr = formatoTitulo(payload.nombre_fr)
-    if (payload.descripcion_fr) payload.descripcion_fr = formatoParrafo(payload.descripcion_fr)
-    if (payload.nombre_ja) payload.nombre_ja = payload.nombre_ja.trim()
-    if (payload.descripcion_ja) payload.descripcion_ja = payload.descripcion_ja.trim()
-    if (payload.etiqueta) payload.etiqueta = formatoTitulo(payload.etiqueta)
+    const precioNumero = Number(payload.precio)
+    if (!Number.isFinite(precioNumero) || precioNumero < 0) {
+      alert("Ingresa un precio numérico válido.")
+      enviandoGastro.value = false
+      return
+    }
+    payload.precio = precioNumero
+
+    payload.nombre = formatoTitulo(sanearTextoPlano(payload.nombre, { maxLongitud: 120 }))
+    payload.descripcion = formatoParrafo(sanearTextoPlano(payload.descripcion, { maxLongitud: 400, permitirSaltos: true }))
+    if (!payload.nombre) {
+      alert("El nombre del plato es obligatorio y debe contener texto válido.")
+      enviandoGastro.value = false
+      return
+    }
+    if (payload.nombre_en) payload.nombre_en = formatoTitulo(sanearTextoPlano(payload.nombre_en, { maxLongitud: 120 }))
+    if (payload.descripcion_en) payload.descripcion_en = formatoParrafo(sanearTextoPlano(payload.descripcion_en, { maxLongitud: 400, permitirSaltos: true }))
+    if (payload.nombre_fr) payload.nombre_fr = formatoTitulo(sanearTextoPlano(payload.nombre_fr, { maxLongitud: 120 }))
+    if (payload.descripcion_fr) payload.descripcion_fr = formatoParrafo(sanearTextoPlano(payload.descripcion_fr, { maxLongitud: 400, permitirSaltos: true }))
+    if (payload.nombre_ja) payload.nombre_ja = sanearTextoPlano(payload.nombre_ja, { maxLongitud: 120 })
+    if (payload.descripcion_ja) payload.descripcion_ja = sanearTextoPlano(payload.descripcion_ja, { maxLongitud: 400, permitirSaltos: true })
+    if (payload.etiqueta) payload.etiqueta = formatoTitulo(sanearTextoPlano(payload.etiqueta, { maxLongitud: 40 }))
 
     delete payload.id; delete payload.created_at;
 

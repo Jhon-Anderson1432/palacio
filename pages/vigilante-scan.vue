@@ -104,6 +104,7 @@
                 v-model="nombreVigilante" 
                 type="text"
                 required
+                maxlength="80"
                 autocomplete="name"
                 autocapitalize="words"
                 placeholder="Ej: Juan Pérez"
@@ -119,6 +120,7 @@
                 id="observacion"
                 v-model="observacion" 
                 rows="3" 
+                maxlength="300"
                 placeholder="Ej: Todo normal, luces apagadas..."
                 class="w-full bg-black/60 border border-white/10 rounded-xl p-4 text-white text-sm outline-none focus:border-[#D4AF37] focus:bg-black focus:ring-2 focus:ring-[#D4AF37]/20 transition-all duration-300 placeholder:text-neutral-600 font-light resize-none shadow-inner"
               ></textarea>
@@ -151,6 +153,7 @@
 
 <script setup>
 import { QrcodeStream } from 'vue-qrcode-reader'
+import { sanearTextoPlano } from '~/utils/seguridadInput'
 
 // CLIENTE NATIVE SUPABASE PARA NUXT 3 (Seguro en SSR)
 const supabase = useSupabaseClient()
@@ -184,8 +187,8 @@ const nombreVigilante = ref('')
 const onDetect = async (detectedCodes) => {
   if (procesandoQR.value) return
   
-  const rawCode = (detectedCodes[0].rawValue || detectedCodes[0].value || '').trim()
-  if (!rawCode) return
+  const rawCode = sanearTextoPlano(detectedCodes[0]?.rawValue || detectedCodes[0]?.value || '', { maxLongitud: 80 })
+  if (!rawCode || !/^[A-Za-z0-9_-]{3,80}$/.test(rawCode)) return
 
   procesandoQR.value = true
 
@@ -215,7 +218,9 @@ const onDetect = async (detectedCodes) => {
 }
 
 const guardarRegistro = async () => {
-  if (!nombreVigilante.value.trim()) return
+  const nombreLimpio = sanearTextoPlano(nombreVigilante.value, { maxLongitud: 80 })
+  const observacionLimpia = sanearTextoPlano(observacion.value, { maxLongitud: 300, permitirSaltos: true })
+  if (!nombreLimpio || !puntoActual.value?.id) return
 
   guardando.value = true
   try {
@@ -223,8 +228,8 @@ const guardarRegistro = async () => {
 
     const { error } = await supabase.from('registros_punto_control').insert([{
       punto_control_id: puntoActual.value.id,
-      nombre_vigilante: nombreVigilante.value.trim(),
-      observacion: observacion.value.trim() || 'Sin novedad',
+      nombre_vigilante: nombreLimpio,
+      observacion: observacionLimpia || 'Sin novedad',
       hora_registro: horaExacta 
     }])
 

@@ -24,7 +24,8 @@
         :value="mesaActual"
         @input="$emit('update:mesaActual', $event.target.value)"
         type="text" 
-        placeholder="Ej: Mesa 4" 
+        maxlength="40"
+        placeholder="Ej: Mesa 4"  
         :disabled="ordenActualId !== null" 
         class="w-full bg-white/5 border border-[#D4AF37]/30 p-4 md:p-5 rounded-xl focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/20 text-white outline-none mt-3 text-center text-xl md:text-2xl font-bold font-serif disabled:opacity-50 disabled:bg-black transition-all duration-300 placeholder:text-neutral-600 shadow-inner" 
       />
@@ -59,6 +60,7 @@
             :value="item.notas"
             @input="$emit('actualizarNota', index, $event.target.value)"
             type="text" 
+            maxlength="180"
             placeholder="Notas (Ej: Sin cebolla...)" 
             class="w-full bg-white/5 border border-white/10 p-3.5 rounded-xl text-xs md:text-sm text-white focus:border-[#D4AF37]/50 focus:bg-white/10 focus:ring-2 focus:ring-[#D4AF37]/20 outline-none placeholder:text-neutral-600 italic transition-all duration-300 shadow-inner" 
           />
