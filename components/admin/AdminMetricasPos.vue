@@ -86,6 +86,8 @@
 </template>
 
 <script setup>
+import { escaparHtml } from '~/utils/seguridadInput'
+
 const props = defineProps({
   rolUsuario: {
     type: String,
@@ -197,7 +199,10 @@ const calcularEstadisticasPos = async () => {
 
 const imprimirCierreCaja = () => {
   const [y, m, d] = fechaFiltroMetricas.value.split('-');
-  const fechaImpresion = new Date(y, m - 1, d).toLocaleDateString();
+  const fechaImpresion = escaparHtml(new Date(y, m - 1, d).toLocaleDateString());
+  const localSeguro = escaparHtml(props.localAsignado ? props.localAsignado.replace(/-/g, ' ') : 'GLOBAL');
+  const totalMesasSeguro = escaparHtml(statsPos.totalMesasDia);
+  const totalDiaSeguro = escaparHtml(Number(statsPos.totalVentasDia || 0).toLocaleString('es-CO'));
 
   let contenido = `
     <style>
@@ -210,13 +215,13 @@ const imprimirCierreCaja = () => {
     </style>
     <div class="header">
       <h2>CIERRE DE CAJA</h2>
-      <p>${props.localAsignado ? props.localAsignado.replace(/-/g, ' ') : 'GLOBAL'}</p>
+      <p>${localSeguro}</p>
     </div>
     
     <div class="divider"></div>
     <div style="font-size: 13px; margin-bottom: 15px;">
       <p style="margin: 4px 0;"><strong>FECHA:</strong> ${fechaImpresion}</p>
-      <p style="margin: 4px 0;"><strong>MESAS PAGADAS:</strong> ${statsPos.totalMesasDia}</p>
+      <p style="margin: 4px 0;"><strong>MESAS PAGADAS:</strong> ${totalMesasSeguro}</p>
     </div>
 
     <h3 style="font-size: 15px; margin-bottom: 10px;">DESGLOSE POR MESERA:</h3>
@@ -226,8 +231,8 @@ const imprimirCierreCaja = () => {
     contenido += `
       <div style="margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px dashed #000;">
         <div style="display: flex; justify-content: space-between; font-size: 14px; font-weight: 900 !important;">
-          <span>${m.nombre} (${m.cantidadMesas} mesas)</span>
-          <span>$${m.ventas.toLocaleString('es-CO')}</span>
+          <span>${escaparHtml(m.nombre)} (${escaparHtml(m.cantidadMesas)} mesas)</span>
+          <span>$${escaparHtml(Number(m.ventas || 0).toLocaleString('es-CO'))}</span>
         </div>
     `
 
@@ -235,16 +240,16 @@ const imprimirCierreCaja = () => {
       contenido += `
         <div style="margin-top: 6px; padding: 4px; border: 1px solid #ccc; border-radius: 4px;">
           <div style="display: flex; justify-content: space-between; font-size: 12px; font-weight: bold; border-bottom: 1px dashed #eee; margin-bottom: 4px; padding-bottom: 2px;">
-            <span>MESA: ${mesa.nombre}</span>
-            <span>$${mesa.total.toLocaleString('es-CO')}</span>
+            <span>MESA: ${escaparHtml(mesa.nombre)}</span>
+            <span>$${escaparHtml(Number(mesa.total || 0).toLocaleString('es-CO'))}</span>
           </div>
           <div style="padding-left: 6px; font-size: 12px;">
       `
       Object.entries(mesa.productos).forEach(([prod, cant]) => {
         contenido += `
           <div style="display: flex; justify-content: space-between; margin-bottom: 2px;">
-            <span>- ${prod}</span>
-            <span>X${cant}</span>
+            <span>- ${escaparHtml(prod)}</span>
+            <span>X${escaparHtml(cant)}</span>
           </div>
         `
       })
@@ -261,7 +266,7 @@ const imprimirCierreCaja = () => {
 
   contenido += `
       <div class="divider"></div>
-      <h3 style="text-align: right; margin-top: 15px; font-size: 18px; padding: 10px 0; border-top: 2px dashed #000; border-bottom: 2px dashed #000;">TOTAL VENTAS: $${statsPos.totalVentasDia.toLocaleString('es-CO')}</h3>
+      <h3 style="text-align: right; margin-top: 15px; font-size: 18px; padding: 10px 0; border-top: 2px dashed #000; border-bottom: 2px dashed #000;">TOTAL VENTAS: $${totalDiaSeguro}</h3>
       
       <p style="text-align: center; margin-top: 30px; font-size: 12px; font-style: italic;">- Fin del Reporte -</p>
       <div style="text-align: center; margin-top: 10px;">***</div>

@@ -52,6 +52,7 @@ import PosHeader from '~/components/pos/PosHeader.vue'
 import PosMenu from '~/components/pos/PosMenu.vue'
 import PosMesasDrawer from '~/components/pos/PosMesasDrawer.vue'
 import PosCarritoSidebar from '~/components/pos/PosCarritoSidebar.vue'
+import { sanearTextoPlano, validarLocalPermitido } from '~/utils/seguridadInput'
 
 definePageMeta({
   layout: false, // Apaga el layout maestro. Ni Navbar ni Footer aparecerán.
@@ -220,10 +221,17 @@ const editarMesaPendiente = async (ordenGroup) => {
 
 const fetchMenuLocal = async () => {
   cargandoMenu.value = true
+  const localValido = validarLocalPermitido(localAsignado.value)
+  if (!localValido) {
+    menuCompleto.value = []
+    cargandoMenu.value = false
+    return
+  }
+
   const { data } = await supabase
     .from('menu_gastronomia')
     .select('id, nombre, precio, descripcion, categoria, subcategoria, codigo_pos') 
-    .ilike('local', `%${localAsignado.value}%`)
+    .ilike('local', `%${localValido}%`)
     .eq('disponible', true)
     .order('nombre', { ascending: true })
 
@@ -255,8 +263,8 @@ const agregarAlCarrito = (producto) => {
 
 const modificarCantidad = (index, cambio) => {
   const nuevaCantidad = carrito.value[index].cantidad + cambio
-  if (nuevaCantidad > 0) carrito.value[index].cantidad = nuevaCantidad
-  else eliminarDelCarrito(index)
+  if (nuevaCantidad > 0 && nuevaCantidad <= 99) carrito.value[index].cantidad = nuevaCantidad
+  else if (nuevaCantidad <= 0) eliminarDelCarrito(index)
 }
 
 const eliminarDelCarrito = (index) => carrito.value.splice(index, 1)
@@ -286,10 +294,20 @@ const volverAtras = () => {
 }
 
 const enviarOrden = async () => {
-  if (!mesaActual.value) { 
-    if(import.meta.client) alert("Debes ingresar el número de mesa."); 
+  const mesaLimpia = sanearTextoPlano(mesaActual.value, { maxLongitud: 40 })
+  if (!mesaLimpia) { 
+    if(import.meta.client) alert("Debes ingresar un número o nombre de mesa válido."); 
     return; 
   }
+
+  const localValido = validarLocalPermitido(localAsignado.value)
+  if (!localValido) {
+    if(import.meta.client) alert("Establecimiento asignado no válido.");
+    return;
+  }
+
+  const sanearNotaItem = (nota) => sanearTextoPlano(nota, { maxLongitud: 180 }) || null
+  const validarCantidadItem = (cant) => Number.isInteger(cant) && cant >= 1 && cant <= 99 ? cant : 1
   
   enviando.value = true
   try {
@@ -308,13 +326,16 @@ const enviarOrden = async () => {
 
       for (const item of itemsExistentes) {
         if (item.cantidad !== item.original_cantidad || item.notas !== item.original_notas) {
-          await supabase.from('pos_orden_items').update({ cantidad: item.cantidad, notas: item.notas.trim() || null }).eq('id', item.id_db)
+          await supabase.from('pos_orden_items').update({
+            cantidad: validarCantidadItem(item.cantidad),
+            notas: sanearNotaItem(item.notas)
+          }).eq('id', item.id_db)
         }
       }
 
       for (const ordId of ordenActualId.value) {
          const itemsDeEstaOrden = itemsExistentes.filter(i => i.orden_id_db === ordId)
-         const sum = itemsDeEstaOrden.reduce((acc, curr) => acc + (curr.producto.precio * curr.cantidad), 0)
+         const sum = itemsDeEstaOrden.reduce((acc, curr) => acc + (curr.producto.precio * validarCantidadItem(curr.cantidad)), 0)
          
          if (itemsDeEstaOrden.length === 0) {
             await supabase.from('pos_ordenes').delete().eq('id', ordId)
@@ -324,32 +345,44 @@ const enviarOrden = async () => {
       }
 
       if (itemsNuevos.length > 0) {
-        const totalNuevos = itemsNuevos.reduce((acc, curr) => acc + (curr.producto.precio * curr.cantidad), 0)
+        const totalNuevos = itemsNuevos.reduce((acc, curr) => acc + (curr.producto.precio * validarCantidadItem(curr.cantidad)), 0)
         
         const { data: nuevaOrden, error: insertError } = await supabase
           .from('pos_ordenes')
-          .insert([{ local: localAsignado.value, mesera_id: meseraId.value, mesa: mesaActual.value, estado: 'pendiente', subtotal: totalNuevos, total: totalNuevos }])
+          .insert([{ local: localValido, mesera_id: meseraId.value, mesa: mesaLimpia, estado: 'pendiente', subtotal: totalNuevos, total: totalNuevos }])
           .select().single()
 
         if (insertError) throw insertError
-        const itemsParaInsertar = itemsNuevos.map(item => ({ orden_id: nuevaOrden.id, producto_id: item.producto.id, cantidad: item.cantidad, precio_unitario: item.producto.precio, notas: item.notas.trim() || null }))
+        const itemsParaInsertar = itemsNuevos.map(item => ({
+          orden_id: nuevaOrden.id,
+          producto_id: item.producto.id,
+          cantidad: validarCantidadItem(item.cantidad),
+          precio_unitario: item.producto.precio,
+          notas: sanearNotaItem(item.notas)
+        }))
         await supabase.from('pos_orden_items').insert(itemsParaInsertar)
       }
-      if(import.meta.client) alert(`✅ ¡Mesa ${mesaActual.value} actualizada exitosamente!`)
+      if(import.meta.client) alert(`✅ ¡Mesa ${mesaLimpia} actualizada exitosamente!`)
 
     } else {
       const { data: nuevaOrden, error: insertError } = await supabase
         .from('pos_ordenes')
-        .insert([{ local: localAsignado.value, mesera_id: meseraId.value, mesa: mesaActual.value, estado: 'pendiente', subtotal: totalCarrito.value, total: totalCarrito.value }])
+        .insert([{ local: localValido, mesera_id: meseraId.value, mesa: mesaLimpia, estado: 'pendiente', subtotal: totalCarrito.value, total: totalCarrito.value }])
         .select().single()
 
       if (insertError) throw insertError
       
-      const itemsParaInsertar = carrito.value.map(item => ({ orden_id: nuevaOrden.id, producto_id: item.producto.id, cantidad: item.cantidad, precio_unitario: item.producto.precio, notas: item.notas.trim() || null }))
+      const itemsParaInsertar = carrito.value.map(item => ({
+        orden_id: nuevaOrden.id,
+        producto_id: item.producto.id,
+        cantidad: validarCantidadItem(item.cantidad),
+        precio_unitario: item.producto.precio,
+        notas: sanearNotaItem(item.notas)
+      }))
       const { error: itemsError } = await supabase.from('pos_orden_items').insert(itemsParaInsertar)
       
       if (itemsError) throw itemsError
-      if(import.meta.client) alert(`✅ ¡Orden nueva enviada a caja exitosamente! (Mesa ${mesaActual.value})`)
+      if(import.meta.client) alert(`✅ ¡Orden nueva enviada a caja exitosamente! (Mesa ${mesaLimpia})`)
     }
 
     carrito.value = []

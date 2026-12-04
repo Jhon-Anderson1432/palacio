@@ -151,7 +151,7 @@
           <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div
               class="p-4 border-2 border-dashed border-white/10 rounded-xl text-center bg-white/5 relative hover:border-[#D4AF37]/50 hover:bg-white/10 transition-all duration-300 flex flex-col items-center justify-center min-h-[80px] md:min-h-[100px] cursor-pointer group">
-              <input type="file" @change="(e) => handleImageChange(e, 1)" accept="image/*"
+              <input type="file" @change="(e) => handleImageChange(e, 1)" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
                 class="absolute inset-0 opacity-0 cursor-pointer">
               <span class="text-lg mb-1 group-hover:scale-110 transition-transform">{{ imgFiles[1] ? '✅' : '📷'
                 }}</span>
@@ -161,7 +161,7 @@
             </div>
             <div
               class="p-4 border-2 border-dashed border-white/10 rounded-xl text-center bg-white/5 relative hover:border-[#D4AF37]/50 hover:bg-white/10 transition-all duration-300 flex flex-col items-center justify-center min-h-[80px] md:min-h-[100px] cursor-pointer group">
-              <input type="file" @change="(e) => handleImageChange(e, 2)" accept="image/*"
+              <input type="file" @change="(e) => handleImageChange(e, 2)" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
                 class="absolute inset-0 opacity-0 cursor-pointer">
               <span class="text-lg mb-1 group-hover:scale-110 transition-transform">{{ imgFiles[2] ? '✅' : '📷'
                 }}</span>
@@ -171,7 +171,7 @@
             </div>
             <div
               class="p-4 border-2 border-dashed border-white/10 rounded-xl text-center bg-white/5 relative hover:border-[#D4AF37]/50 hover:bg-white/10 transition-all duration-300 flex flex-col items-center justify-center min-h-[80px] md:min-h-[100px] cursor-pointer group">
-              <input type="file" @change="(e) => handleImageChange(e, 3)" accept="image/*"
+              <input type="file" @change="(e) => handleImageChange(e, 3)" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
                 class="absolute inset-0 opacity-0 cursor-pointer">
               <span class="text-lg mb-1 group-hover:scale-110 transition-transform">{{ imgFiles[3] ? '✅' : '📷'
                 }}</span>
@@ -195,6 +195,7 @@
               <div class="relative">
                 <input v-model="form.autor" @focus="dropdownAutorAbierto = true" @input="dropdownAutorAbierto = true"
                   placeholder="AUTOR (BUSCAR O ESCRIBIR NUEVO)"
+                  maxlength="100"
                   class="w-full bg-white/5 border border-white/10 pl-3 pr-16 py-3 rounded-xl outline-none text-xs md:text-sm text-white focus:border-[#D4AF37]/50 focus:ring-2 focus:ring-[#D4AF37]/20 uppercase transition-all placeholder:text-neutral-500"
                   :class="{ 'border-[#D4AF37] ring-2 ring-[#D4AF37]/20': dropdownAutorAbierto }" required
                   autocomplete="off">
@@ -245,12 +246,12 @@
               </transition>
             </div>
 
-            <input v-model="form.precio" placeholder="PRECIO (EJ: 5,500)"
+            <input v-model="form.precio" placeholder="PRECIO (EJ: 5,500)" maxlength="40"
               class="w-full bg-white/5 border border-white/10 p-3 rounded-xl outline-none text-xs md:text-sm text-white focus:border-[#D4AF37]/50 focus:ring-2 focus:ring-[#D4AF37]/20 uppercase transition-all"
               required>
           </div>
 
-          <input v-model="form.medidas" placeholder="DIMENSIONES (EJ: 120 X 80 CM)"
+          <input v-model="form.medidas" placeholder="DIMENSIONES (EJ: 120 X 80 CM)" maxlength="100"
             class="w-full bg-white/5 border border-white/10 p-3 rounded-xl outline-none text-xs md:text-sm text-white focus:border-[#D4AF37]/50 focus:ring-2 focus:ring-[#D4AF37]/20 uppercase transition-all"
             required>
 
@@ -260,10 +261,10 @@
               <h4 class="text-[10px] text-neutral-400 font-bold uppercase tracking-widest mb-2 flex items-center gap-2">
                 <span class="text-lg">🇪🇸</span> ESPAÑOL
               </h4>
-              <input v-model="form.titulo" placeholder="TÍTULO"
+              <input v-model="form.titulo" placeholder="TÍTULO" maxlength="140"
                 class="w-full bg-black/50 border border-white/10 p-3 rounded-lg outline-none text-xs md:text-sm text-white focus:border-[#D4AF37]/50 focus:ring-2 focus:ring-[#D4AF37]/20 uppercase transition-all"
                 required>
-              <input v-model="form.tecnica" placeholder="TÉCNICA (EJ: ÓLEO)"
+              <input v-model="form.tecnica" placeholder="TÉCNICA (EJ: ÓLEO)" maxlength="120"
                 class="w-full bg-black/50 border border-white/10 p-3 rounded-lg outline-none text-xs md:text-sm text-white focus:border-[#D4AF37]/50 focus:ring-2 focus:ring-[#D4AF37]/20 uppercase transition-all"
                 required>
             </div>
@@ -272,10 +273,10 @@
               <h4 class="text-[10px] text-neutral-400 font-bold uppercase tracking-widest mb-2 flex items-center gap-2">
                 <span class="text-lg">🇺🇸</span> ENGLISH
               </h4>
-              <input v-model="form.titulo_en" placeholder="TITLE"
+              <input v-model="form.titulo_en" placeholder="TITLE" maxlength="140"
                 class="w-full bg-black/50 border border-white/10 p-3 rounded-lg outline-none text-xs md:text-sm text-[#D4AF37] focus:border-[#D4AF37]/50 focus:ring-2 focus:ring-[#D4AF37]/20 uppercase italic transition-all"
                 required>
-              <input v-model="form.medidas_en" placeholder="TECHNIQUE (OIL)"
+              <input v-model="form.medidas_en" placeholder="TECHNIQUE (OIL)" maxlength="120"
                 class="w-full bg-black/50 border border-white/10 p-3 rounded-lg outline-none text-xs md:text-sm text-[#D4AF37] focus:border-[#D4AF37]/50 focus:ring-2 focus:ring-[#D4AF37]/20 uppercase italic transition-all"
                 required>
             </div>
@@ -284,9 +285,9 @@
               <h4 class="text-[10px] text-neutral-400 font-bold uppercase tracking-widest mb-2 flex items-center gap-2">
                 <span class="text-lg">🇫🇷</span> FRANÇAIS
               </h4>
-              <input v-model="form.titulo_fr" placeholder="TITRE"
+              <input v-model="form.titulo_fr" placeholder="TITRE" maxlength="140"
                 class="w-full bg-black/50 border border-white/10 p-3 rounded-lg outline-none text-xs md:text-sm text-white focus:border-[#D4AF37]/50 focus:ring-2 focus:ring-[#D4AF37]/20 uppercase transition-all">
-              <input v-model="form.medidas_fr" placeholder="TECHNIQUE"
+              <input v-model="form.medidas_fr" placeholder="TECHNIQUE" maxlength="120"
                 class="w-full bg-black/50 border border-white/10 p-3 rounded-lg outline-none text-xs md:text-sm text-white focus:border-[#D4AF37]/50 focus:ring-2 focus:ring-[#D4AF37]/20 uppercase transition-all">
             </div>
 
@@ -294,9 +295,9 @@
               <h4 class="text-[10px] text-neutral-400 font-bold uppercase tracking-widest mb-2 flex items-center gap-2">
                 <span class="text-lg">🇯🇵</span> 日本語
               </h4>
-              <input v-model="form.titulo_ja" placeholder="タイトル"
+              <input v-model="form.titulo_ja" placeholder="タイトル" maxlength="140"
                 class="w-full bg-black/50 border border-white/10 p-3 rounded-lg outline-none text-xs md:text-sm text-white focus:border-[#D4AF37]/50 focus:ring-2 focus:ring-[#D4AF37]/20 uppercase transition-all">
-              <input v-model="form.medidas_ja" placeholder="手法"
+              <input v-model="form.medidas_ja" placeholder="手法" maxlength="120"
                 class="w-full bg-black/50 border border-white/10 p-3 rounded-lg outline-none text-xs md:text-sm text-white focus:border-[#D4AF37]/50 focus:ring-2 focus:ring-[#D4AF37]/20 uppercase transition-all">
             </div>
 
@@ -320,6 +321,12 @@
 <script setup>
 import imageCompression from 'browser-image-compression'
 import { formatoTitulo } from '~/utils/formatoTexto'
+import {
+  sanearTextoPlano,
+  sanearTerminoPostgrest,
+  TIPOS_OBRA_VALIDOS,
+  validarArchivoImagen
+} from '~/utils/seguridadInput'
 
 const props = defineProps({
   searchQuery: {
@@ -455,7 +462,7 @@ const fetchObras = async (resetPagina = false) => {
     .select('id, titulo, titulo_en, titulo_fr, titulo_ja, autor, precio, tecnica, medidas, medidas_en, medidas_fr, medidas_ja, tipo, imagen_1, imagen_2, imagen_3, visitas, created_at', { count: 'exact' })
     .order('titulo', { ascending: true })
 
-  const term = props.searchQuery ? props.searchQuery.trim() : ''
+  const term = sanearTerminoPostgrest(props.searchQuery, 100)
   if (term) {
     query = query.or(`titulo.ilike.%${term}%,titulo_en.ilike.%${term}%,autor.ilike.%${term}%`)
   }
@@ -472,8 +479,18 @@ const fetchObras = async (resetPagina = false) => {
 const obrasFiltradas = computed(() => todasLasObras.value)
 
 const handleImageChange = (e, index) => {
-  const file = e.target.files[0]
-  if (file) imgFiles[index] = file
+  const file = e.target.files?.[0]
+  if (!file) return
+
+  const validacion = validarArchivoImagen(file, 15)
+  if (!validacion.valido) {
+    alert(validacion.error)
+    e.target.value = ''
+    imgFiles[index] = null
+    return
+  }
+
+  imgFiles[index] = file
 }
 
 const openForm = (obra = null) => {
@@ -515,18 +532,31 @@ const uploadImageAndGetUrl = async (file) => {
 const guardarObra = async () => {
   enviando.value = true
   try {
+    if (!TIPOS_OBRA_VALIDOS.includes(form.value.tipo)) {
+      throw new Error('Selecciona un tipo de obra válido (Pintura o Escultura).')
+    }
+
     let url1 = imgFiles[1] ? await uploadImageAndGetUrl(imgFiles[1]) : form.value.imagen_1
     let url2 = imgFiles[2] ? await uploadImageAndGetUrl(imgFiles[2]) : form.value.imagen_2
     let url3 = imgFiles[3] ? await uploadImageAndGetUrl(imgFiles[3]) : form.value.imagen_3
 
     const payload = { ...form.value, imagen_1: url1, imagen_2: url2, imagen_3: url3 }
 
-    payload.titulo = formatoTitulo(payload.titulo)
-    payload.autor = formatoTitulo(payload.autor)
-    payload.tecnica = formatoTitulo(payload.tecnica)
-    if (payload.titulo_en) payload.titulo_en = formatoTitulo(payload.titulo_en)
-    if (payload.titulo_fr) payload.titulo_fr = formatoTitulo(payload.titulo_fr)
-    if (payload.titulo_ja) payload.titulo_ja = payload.titulo_ja.trim()
+    payload.titulo = formatoTitulo(sanearTextoPlano(payload.titulo, { maxLongitud: 140 }))
+    payload.autor = formatoTitulo(sanearTextoPlano(payload.autor, { maxLongitud: 100 }))
+    payload.tecnica = formatoTitulo(sanearTextoPlano(payload.tecnica, { maxLongitud: 120 }))
+    payload.medidas = sanearTextoPlano(payload.medidas, { maxLongitud: 100 })
+    payload.precio = sanearTextoPlano(payload.precio, { maxLongitud: 40 })
+    if (payload.titulo_en) payload.titulo_en = formatoTitulo(sanearTextoPlano(payload.titulo_en, { maxLongitud: 140 }))
+    if (payload.medidas_en) payload.medidas_en = formatoTitulo(sanearTextoPlano(payload.medidas_en, { maxLongitud: 120 }))
+    if (payload.titulo_fr) payload.titulo_fr = formatoTitulo(sanearTextoPlano(payload.titulo_fr, { maxLongitud: 140 }))
+    if (payload.medidas_fr) payload.medidas_fr = formatoTitulo(sanearTextoPlano(payload.medidas_fr, { maxLongitud: 120 }))
+    if (payload.titulo_ja) payload.titulo_ja = sanearTextoPlano(payload.titulo_ja, { maxLongitud: 140 })
+    if (payload.medidas_ja) payload.medidas_ja = sanearTextoPlano(payload.medidas_ja, { maxLongitud: 120 })
+
+    if (!payload.titulo || !payload.autor || !payload.tecnica || !payload.medidas || !payload.precio) {
+      throw new Error('Completa todos los campos obligatorios con texto válido.')
+    }
 
     delete payload.id; delete payload.created_at; delete payload.visitas;
 

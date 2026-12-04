@@ -24,6 +24,7 @@
             v-model="username" 
             type="text" 
             required 
+            maxlength="80"
             spellcheck="false"
             autocomplete="username"
             placeholder="Ej: JorgeHacienda" 
@@ -38,6 +39,7 @@
             v-model="password" 
             type="password" 
             required 
+            maxlength="128"
             autocomplete="current-password"
             placeholder="••••••••" 
             class="w-full bg-black/50 border border-white/10 text-white px-4 py-3.5 rounded-xl focus:border-[#D4AF37]/80 focus:bg-black focus:ring-2 focus:ring-[#D4AF37]/20 outline-none transition-all duration-300 text-sm placeholder:text-neutral-700" 
@@ -68,6 +70,8 @@
 </template>
 
 <script setup>
+import { sanearTextoPlano } from '~/utils/seguridadInput'
+
 // Evitamos el layout público por defecto
 definePageMeta({
   layout: false
@@ -109,7 +113,14 @@ const handleLogin = async () => {
   cargando.value = true
   errorMensaje.value = '' 
   
-  const emailParaSupabase = username.value.toLowerCase().trim() + '@palacio.com'
+  const usuarioLimpio = sanearTextoPlano(username.value, { maxLongitud: 80 })
+  if (!/^[^\s<>'"`;()\\]{2,80}$/.test(usuarioLimpio) || !password.value) {
+    errorMensaje.value = "Credenciales incorrectas."
+    cargando.value = false
+    return
+  }
+
+  const emailParaSupabase = usuarioLimpio.toLowerCase() + '@palacio.com'
 
   const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
     email: emailParaSupabase,
@@ -135,7 +146,7 @@ const handleLogin = async () => {
     return
   }
 
-  if (perfil.nombre !== username.value.trim()) {
+  if (perfil.nombre !== usuarioLimpio) {
     errorMensaje.value = "Usuario incorrecto. Verifica mayúsculas y minúsculas."
     await supabase.auth.signOut() 
     cargando.value = false

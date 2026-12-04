@@ -157,6 +157,8 @@
 </template>
 
 <script setup>
+import { escaparHtml } from '~/utils/seguridadInput'
+
 const props = defineProps({
   rolUsuario: {
     type: String,
@@ -373,6 +375,12 @@ const inicializarRealtime = () => {
 const imprimirTicket = (orden, tipo = 'comanda') => {
   const esFactura = tipo === 'factura' || orden.estado === 'pagado';
   const tituloDocumento = esFactura ? 'DOCUMENTO EQUIVALENTE POS' : 'TICKET DE COCINA (COMANDA)';
+  const localSeguro = escaparHtml(String(orden.local || '').replace(/-/g, ' ').toUpperCase());
+  const mesaSegura = escaparHtml(orden.mesa);
+  const meseraSegura = escaparHtml(orden.perfiles?.nombre || 'Desconocida');
+  const horaPedidoSegura = escaparHtml(new Date(orden.created_at).toLocaleTimeString());
+  const fechaFacturaSegura = escaparHtml(new Date(orden.created_at).toLocaleString());
+  const totalSeguro = escaparHtml(Number(orden.total || 0).toLocaleString('es-CO'));
 
   let contenido = `
     <style>
@@ -404,7 +412,7 @@ const imprimirTicket = (orden, tipo = 'comanda') => {
       <p>NO SOMOS AUTORETENEDORES DE IVA</p>
       <p>SOMOS RESPONSABLES DE IVA</p>
       <div class="divider"></div>
-      <h3 style="font-size: 18px;">${orden.local.replace(/-/g, ' ').toUpperCase()}</h3>
+      <h3 style="font-size: 18px;">${localSeguro}</h3>
       <p style="font-size: 14px; margin-top: 5px;">${tituloDocumento}</p>
     </div>
 
@@ -412,7 +420,7 @@ const imprimirTicket = (orden, tipo = 'comanda') => {
       <p><strong>Cliente:</strong> CONSUMIDOR FINAL</p>
       <p><strong>Documento:</strong> 22222222222-3</p>
       <p><strong>Dirección:</strong> CRA 52 # 48-45 PISO 5</p>
-      <p><strong>Mesa:</strong> ${orden.mesa}</p>
+      <p><strong>Mesa:</strong> ${mesaSegura}</p>
     </div>
 
     <div class="divider"></div>
@@ -420,14 +428,14 @@ const imprimirTicket = (orden, tipo = 'comanda') => {
   } else {
     contenido += `
     <div class="header">
-      <div class="kitchen-title">MESA: ${orden.mesa}</div>
-      <h3 style="font-size: 16px; margin-top: 5px;">${orden.local.replace(/-/g, ' ').toUpperCase()}</h3>
+      <div class="kitchen-title">MESA: ${mesaSegura}</div>
+      <h3 style="font-size: 16px; margin-top: 5px;">${localSeguro}</h3>
       <p style="font-size: 16px; margin-top: 5px; border: 2px solid #000; padding: 4px; display: inline-block;">${tituloDocumento}</p>
     </div>
 
     <div class="info-client">
-      <p><strong>Mesera:</strong> ${orden.perfiles?.nombre || 'Desconocida'}</p>
-      <p><strong>Hora de pedido:</strong> ${new Date(orden.created_at).toLocaleTimeString()}</p>
+      <p><strong>Mesera:</strong> ${meseraSegura}</p>
+      <p><strong>Hora de pedido:</strong> ${horaPedidoSegura}</p>
     </div>
 
     <div class="divider"></div>
@@ -447,20 +455,24 @@ const imprimirTicket = (orden, tipo = 'comanda') => {
   `;
 
   orden.pos_orden_items.forEach(item => {
-    const codigo = item.menu_gastronomia?.codigo_pos ? `[${item.menu_gastronomia.codigo_pos}] ` : '';
+    const codigo = item.menu_gastronomia?.codigo_pos ? `[${escaparHtml(item.menu_gastronomia.codigo_pos)}] ` : '';
+    const nombrePlato = escaparHtml(item.menu_gastronomia?.nombre || 'Plato');
+    const cantidadSegura = escaparHtml(item.cantidad);
+    const subtotalSeguro = escaparHtml((Number(item.precio_unitario || 0) * Number(item.cantidad || 0)).toLocaleString('es-CO'));
     const fSize = esFactura ? '14px' : '18px';
     contenido += `
       <tr>
-        <td><strong style="font-size: ${fSize};">${item.cantidad}</strong></td>
-        <td><strong style="font-size: ${fSize};">${codigo}${item.menu_gastronomia?.nombre || 'Plato'}</strong></td>
-        ${esFactura ? `<td class="text-right">$${(item.precio_unitario * item.cantidad).toLocaleString('es-CO')}</td>` : ''}
+        <td><strong style="font-size: ${fSize};">${cantidadSegura}</strong></td>
+        <td><strong style="font-size: ${fSize};">${codigo}${nombrePlato}</strong></td>
+        ${esFactura ? `<td class="text-right">$${subtotalSeguro}</td>` : ''}
       </tr>
     `;
     if (item.notas) {
+      const notaSegura = escaparHtml(String(item.notas).toUpperCase());
       contenido += `
         <tr>
           <td colspan="${esFactura ? '3' : '2'}" style="font-size: 14px; padding-left: 15px; font-style: italic; border-left: 2px solid #000; margin-bottom: 5px; display: block;">
-            -> NOTA: ${item.notas.toUpperCase()}
+            -> NOTA: ${notaSegura}
           </td>
           </tr>
       `;
@@ -475,12 +487,12 @@ const imprimirTicket = (orden, tipo = 'comanda') => {
   if (esFactura) {
     contenido += `
     <div class="total-section">
-      TOTAL: $${orden.total.toLocaleString('es-CO')}
+      TOTAL: $${totalSeguro}
     </div>
 
     <div class="footer-info">
-      <p><strong>Vendedor:</strong> ${orden.perfiles?.nombre || 'Desconocida'}</p>
-      <p><strong>Fecha expedición:</strong> ${new Date(orden.created_at).toLocaleString()}</p>
+      <p><strong>Vendedor:</strong> ${meseraSegura}</p>
+      <p><strong>Fecha expedición:</strong> ${fechaFacturaSegura}</p>
     </div>
 
     <div class="legal-text">

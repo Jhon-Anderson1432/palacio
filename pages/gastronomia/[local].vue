@@ -270,6 +270,7 @@
 
 <script setup>
 import { formatoTitulo, formatoParrafo } from '~/utils/formatoTexto'
+import { validarLocalPermitido } from '~/utils/seguridadInput'
 
 // MACRO NUXT 3: Configuración de Layout
 definePageMeta({
@@ -329,7 +330,7 @@ const categoriasBase = ref([])
 const categoriaActiva = ref('todo')
 const dropdownOpen = ref(false)
 
-const localActual = computed(() => route.params.local || 'chao-cafe')
+const localActual = computed(() => validarLocalPermitido(route.params.local || 'chao-cafe'))
 
 // Rutas dinámicas de imágenes y configuración
 const configLocal = computed(() => {
@@ -346,8 +347,10 @@ const t = computed(() => TRADUCCIONES_UI[idiomaGlobal.value] || TRADUCCIONES_UI.
 // =====================================
 // Al usar useAsyncData obligamos al servidor a consultar a Supabase antes de entregar el HTML
 const { data: fetchedMenu, pending: isPending } = await useAsyncData(
-  `menu-${route.params.local || 'chao-cafe'}`,
+  `menu-${localActual.value || 'invalido'}`,
   async () => {
+    if (!localActual.value) return []
+
     const { data, error } = await supabase
       .from('menu_gastronomia')
       .select('id, nombre, nombre_en, nombre_fr, nombre_ja, descripcion, descripcion_en, descripcion_fr, descripcion_ja, precio, etiqueta, categoria, subcategoria, local')

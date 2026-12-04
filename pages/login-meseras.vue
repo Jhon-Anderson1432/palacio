@@ -21,6 +21,7 @@
             v-model="username" 
             type="text" 
             required 
+            maxlength="80"
             placeholder="Ej: Elizabeth" 
             autocomplete="username"
             :disabled="cargando"
@@ -35,6 +36,7 @@
             v-model="password" 
             type="password" 
             required 
+            maxlength="128"
             placeholder="••••••••" 
             autocomplete="current-password"
             :disabled="cargando"
@@ -70,6 +72,8 @@
 </template>
 
 <script setup>
+import { sanearTextoPlano } from '~/utils/seguridadInput'
+
 // CLIENTE NATIVE SUPABASE PARA NUXT 3 (Seguro en SSR)
 const supabase = useSupabaseClient()
 
@@ -97,7 +101,14 @@ const handleLogin = async () => {
   cargando.value = true
   errorMensaje.value = '' 
   
-  let emailParaSupabase = username.value.trim()
+  const usuarioLimpio = sanearTextoPlano(username.value, { maxLongitud: 80 })
+  if (!/^[^\s<>'"`;()\\]{2,80}$/.test(usuarioLimpio) || !password.value) {
+    errorMensaje.value = "Código o mesera incorrecta."
+    cargando.value = false
+    return
+  }
+
+  let emailParaSupabase = usuarioLimpio
   if (!emailParaSupabase.includes('@')) {
     emailParaSupabase = emailParaSupabase.toLowerCase() + '@palacio.com'
   }
@@ -128,7 +139,7 @@ const handleLogin = async () => {
       return
     }
 
-    if (!username.value.includes('@') && perfil.nombre !== username.value.trim()) {
+    if (!usuarioLimpio.includes('@') && perfil.nombre !== usuarioLimpio) {
       errorMensaje.value = "Usuario incorrecto. Revisa mayúsculas y minúsculas."
       await supabase.auth.signOut() 
       cargando.value = false

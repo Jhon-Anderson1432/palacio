@@ -50,6 +50,7 @@ import GaleriaHeader from '~/components/galeria/GaleriaHeader.vue'
 import GaleriaFiltros from '~/components/galeria/GaleriaFiltros.vue'
 import GaleriaGrid from '~/components/galeria/GaleriaGrid.vue'
 import GaleriaPaginacion from '~/components/galeria/GaleriaPaginacion.vue'
+import { sanearTextoPlano } from '~/utils/seguridadInput'
 
 // === 1. SEO AGRESIVO Y FOCALIZADO ===
 useSeoMeta({
@@ -280,10 +281,12 @@ const limpiarTodosLosFiltros = () => {
 
 // Prefiltro por artista desde URL (?artista=...)
 const aplicarFiltroArtistaDesdeQuery = (artistaQuery) => {
-  if (typeof artistaQuery === 'string' && artistaQuery.trim() !== '') {
-    const limpio = artistaQuery.trim().toLowerCase()
+  if (typeof artistaQuery !== 'string') return
+  const saneado = sanearTextoPlano(artistaQuery, { maxLongitud: 80 })
+  if (saneado !== '') {
+    const limpio = saneado.toLowerCase()
     const matchExacto = listaArtistas.value.find(a => a.trim().toLowerCase() === limpio)
-    const valorArtista = matchExacto || artistaQuery.trim()
+    const valorArtista = matchExacto || saneado
     filtroArtista.value = valorArtista
     busquedaArtistaTexto.value = valorArtista
   }

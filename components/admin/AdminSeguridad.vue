@@ -129,14 +129,14 @@
           <div>
             <label class="block text-[10px] uppercase tracking-widest text-neutral-400 mb-2">Nombre del Punto (Ej:
               Puerta Principal, Pasillo 2)</label>
-            <input v-model="formQR.nombre" type="text" required
+            <input v-model="formQR.nombre" type="text" required maxlength="80"
               class="w-full bg-black border border-white/10 rounded-xl px-4 py-3 text-white outline-none focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/20 transition-all uppercase text-sm">
           </div>
 
           <div>
             <label class="block text-[10px] uppercase tracking-widest text-neutral-400 mb-2">Piso / Nivel (Ej: Piso 1,
               Mezzanine, Sótano)</label>
-            <input v-model="formQR.piso" type="text" required
+            <input v-model="formQR.piso" type="text" required maxlength="40"
               class="w-full bg-black border border-white/10 rounded-xl px-4 py-3 text-white outline-none focus:border-[#D4AF37] focus:ring-2 focus:ring-[#D4AF37]/20 transition-all text-sm uppercase">
           </div>
 
@@ -189,6 +189,7 @@
 
 <script setup>
 import QrcodeVue from 'qrcode.vue'
+import { escaparHtml, sanearTextoPlano } from '~/utils/seguridadInput'
 
 const supabase = useSupabaseClient()
 
@@ -295,14 +296,16 @@ const mostrarQRGrande = (punto) => {
 }
 
 const generarYGuardarQR = async () => {
-  if (formQR.value.piso === '' || !formQR.value.nombre) return alert('Llena todos los campos')
+  const pisoLimpio = sanearTextoPlano(formQR.value.piso, { maxLongitud: 40 })
+  const nombreLimpio = sanearTextoPlano(formQR.value.nombre, { maxLongitud: 80 })
+  if (!pisoLimpio || !nombreLimpio) return alert('Llena todos los campos con texto válido')
   generandoQR.value = true
 
   try {
     const payload = {
-      piso: formQR.value.piso.toString(),
-      nombre: formQR.value.nombre,
-      es_punto_final: formQR.value.es_punto_final
+      piso: pisoLimpio,
+      nombre: nombreLimpio,
+      es_punto_final: Boolean(formQR.value.es_punto_final)
     }
 
     let data;
@@ -357,17 +360,22 @@ const deletePuntoControl = async (punto) => {
 const imprimirQRActual = () => {
   const canvas = document.querySelector('.qr-container canvas')
   if (!canvas) return
-  const imgData = canvas.toDataURL("image/png")
+  const imgData = canvas.toDataURL('image/png')
+  if (!imgData.startsWith('data:image/png;base64,')) return
+
+  const pisoSeguro = escaparHtml(nuevoQRGuardado.value?.piso)
+  const nombreSeguro = escaparHtml(nuevoQRGuardado.value?.nombre)
+  const codigoSeguro = escaparHtml(nuevoQRGuardado.value?.codigo_qr)
 
   let contenido = `
     <div style="text-align: center; font-family: Arial, sans-serif; padding: 20px;">
       <h2 style="margin: 0; font-size: 24px; font-weight: 900;">PALACIO NACIONAL</h2>
-      <h3 style="margin: 5px 0 15px 0; font-size: 18px;">${nuevoQRGuardado.value.piso} Punto: ${nuevoQRGuardado.value.nombre}</h3>
+      <h3 style="margin: 5px 0 15px 0; font-size: 18px;">${pisoSeguro} Punto: ${nombreSeguro}</h3>
       <img src="${imgData}" style="width: 200px; height: 200px;" />
       <p style="margin-top: 15px; font-weight: bold; font-size: 14px;">
         ${nuevoQRGuardado.value.es_punto_final ? '🔴 PUNTO FINAL DE RONDA' : '🟢 PUNTO DE CONTROL'}
       </p>
-      <p style="font-size: 10px; color: #666; margin-top: 5px;">CÓDIGO SISTEMA: ${nuevoQRGuardado.value.codigo_qr}</p>
+      <p style="font-size: 10px; color: #666; margin-top: 5px;">CÓDIGO SISTEMA: ${codigoSeguro}</p>
     </div>
   `
 
