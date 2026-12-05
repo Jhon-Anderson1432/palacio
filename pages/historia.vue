@@ -42,7 +42,7 @@
             @click="irAHito(index)"
             :aria-current="hitoActivo === index ? 'step' : undefined"
             :class="[
-              'shrink-0 px-4 py-1.5 rounded-full text-[11px] font-serif tracking-[0.15em] uppercase border transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50',
+              'shrink-0 px-4 py-1.5 rounded-full text-[11px] font-serif tracking-[0.15em] uppercase border transition-all duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]/50',
               hitoActivo === index
                 ? 'bg-[#D4AF37] text-black border-[#D4AF37] font-bold shadow-[0_0_18px_rgba(212,175,55,0.35)]'
                 : 'bg-white/[0.03] text-neutral-400 border-white/10 hover:border-[#D4AF37]/40 hover:text-white'
@@ -326,6 +326,7 @@ const alturaBarra = ref(54)
 
 let observerRevelado = null
 let animacionScrollId = null
+let timeoutLiberarNav = null
 let navegandoPorBoton = false
 let limpiarListenersScroll = null
 let scrollBehaviorPrevio = null
@@ -346,7 +347,7 @@ const actualizarHitoActivoPorScroll = () => {
 
   const inicioAreaVisible = alturaNavbar.value + alturaBarra.value
   const altoVisible = Math.max(120, window.innerHeight - inicioAreaVisible)
-  const lineaFoco = inicioAreaVisible + altoVisible * 0.42
+  const lineaFoco = inicioAreaVisible + altoVisible * 0.35
 
   // Si estamos al final de la página, activar el último hito visible
   const scrollFondo = window.scrollY + window.innerHeight
@@ -379,7 +380,7 @@ const actualizarHitoActivoPorScroll = () => {
   hitoActivo.value = mejorIndice
 }
 
-const actualizarMedidasYBarraFija = () => {
+const actualizarSoloBarraFija = () => {
   if (!import.meta.client) return
   const navPrincipal = document.querySelector('nav[aria-label="Navegación Principal"]')
   if (navPrincipal) {
@@ -392,6 +393,10 @@ const actualizarMedidasYBarraFija = () => {
     const topSentinel = barraSentinelRef.value.getBoundingClientRect().top
     barraFija.value = topSentinel <= alturaNavbar.value
   }
+}
+
+const actualizarMedidasYBarraFija = () => {
+  actualizarSoloBarraFija()
   actualizarHitoActivoPorScroll()
 }
 
@@ -412,17 +417,29 @@ const restaurarScrollBehavior = () => {
   }
 }
 
-const detenerAnimacionScroll = () => {
+const detenerAnimacionScroll = (inmediato = true) => {
   if (animacionScrollId) {
     cancelAnimationFrame(animacionScrollId)
     animacionScrollId = null
+  }
+  if (timeoutLiberarNav) {
+    clearTimeout(timeoutLiberarNav)
+    timeoutLiberarNav = null
   }
   if (limpiarListenersScroll) {
     limpiarListenersScroll()
     limpiarListenersScroll = null
   }
   restaurarScrollBehavior()
-  navegandoPorBoton = false
+  if (inmediato) {
+    navegandoPorBoton = false
+  } else {
+    // Esperar a que termine el evento scroll asíncrono del último cuadro
+    timeoutLiberarNav = setTimeout(() => {
+      navegandoPorBoton = false
+      timeoutLiberarNav = null
+    }, 100)
+  }
 }
 
 const obtenerOffsetTopReal = (el) => {
@@ -439,6 +456,9 @@ const irAHito = (index) => {
   const el = elementosHitos.value[index]
   if (!el || !import.meta.client) return
 
+  detenerAnimacionScroll(true)
+  navegandoPorBoton = true
+
   // Revelar hitos hasta el destino para evitar saltos visuales al llegar
   const visibles = new Set(hitosVisibles.value)
   for (let i = 0; i <= index; i++) {
@@ -447,16 +467,17 @@ const irAHito = (index) => {
   hitosVisibles.value = Array.from(visibles)
   hitoActivo.value = index
 
-  actualizarMedidasYBarraFija()
+  actualizarSoloBarraFija()
   const margenVisual = alturaNavbar.value + alturaBarra.value + 24
-  const destino = Math.max(0, obtenerOffsetTopReal(el) - margenVisual)
+  const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight)
+  const destino = Math.min(maxScroll, Math.max(0, obtenerOffsetTopReal(el) - margenVisual))
   const inicio = window.scrollY
   const distancia = destino - inicio
 
-  if (Math.abs(distancia) < 8) return
-
-  detenerAnimacionScroll()
-  navegandoPorBoton = true
+  if (Math.abs(distancia) < 8) {
+    detenerAnimacionScroll(false)
+    return
+  }
 
   // Evitar que `html { scroll-behavior: smooth }` interfiera con el easing cuadro a cuadro
   scrollBehaviorPrevio = document.documentElement.style.scrollBehavior
@@ -466,7 +487,7 @@ const irAHito = (index) => {
   let inicioTiempo = null
 
   const interrumpirPorUsuario = () => {
-    detenerAnimacionScroll()
+    detenerAnimacionScroll(true)
   }
 
   window.addEventListener('wheel', interrumpirPorUsuario, { passive: true, once: true })
@@ -487,12 +508,13 @@ const irAHito = (index) => {
       : 1 - Math.pow(-2 * progreso + 2, 4) / 2
 
     window.scrollTo(0, Math.round(inicio + distancia * ease))
-    actualizarMedidasYBarraFija()
+    actualizarSoloBarraFija()
 
     if (progreso < 1) {
       animacionScrollId = requestAnimationFrame(animar)
     } else {
-      detenerAnimacionScroll()
+      hitoActivo.value = index
+      detenerAnimacionScroll(false)
     }
   }
 
