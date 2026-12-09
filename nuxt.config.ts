@@ -5,6 +5,7 @@ export default defineNuxtConfig({
   modules: ['@nuxtjs/tailwindcss', '@nuxtjs/supabase', '@pinia/nuxt', '@nuxt/image', "@nuxtjs/seo"],
 
   runtimeConfig: {
+    geminiApiKey: process.env.GEMINI_API_KEY || '',
     public: {
       supabase: {
         key: useBackup ? process.env.SUPABASE_KEY_RESERVA : process.env.SUPABASE_KEY,

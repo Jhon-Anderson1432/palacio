@@ -322,6 +322,10 @@
 import imageCompression from 'browser-image-compression'
 import { formatoTitulo } from '~/utils/formatoTexto'
 import {
+  generarHuellaVisualDesdeImagen,
+  prepararImagenJpegParaApi
+} from '~/utils/busquedaVisual'
+import {
   sanearTextoPlano,
   sanearTerminoPostgrest,
   TIPOS_OBRA_VALIDOS,
@@ -529,6 +533,34 @@ const uploadImageAndGetUrl = async (file) => {
   return publicUrl
 }
 
+const generarFirmasVisualesObra = async (fuenteImagen) => {
+  const firmas = {}
+  if (!fuenteImagen) return firmas
+
+  try {
+    firmas.huella_visual = await generarHuellaVisualDesdeImagen(fuenteImagen)
+  } catch (err) {
+    console.warn('No se pudo generar huella visual local:', err)
+  }
+
+  try {
+    const jpeg = await prepararImagenJpegParaApi(fuenteImagen)
+    if (jpeg.base64) {
+      const resp = await $fetch('/api/admin/vector-obra', {
+        method: 'POST',
+        body: jpeg
+      })
+      if (Array.isArray(resp?.vector_ia) && resp.vector_ia.length > 0) {
+        firmas.vector_ia = resp.vector_ia
+      }
+    }
+  } catch (err) {
+    console.warn('No se pudo indexar vector IA (la obra igual se guardará):', err)
+  }
+
+  return firmas
+}
+
 const guardarObra = async () => {
   enviando.value = true
   try {
@@ -558,7 +590,18 @@ const guardarObra = async () => {
       throw new Error('Completa todos los campos obligatorios con texto válido.')
     }
 
-    delete payload.id; delete payload.created_at; delete payload.visitas;
+    delete payload.id; delete payload.created_at; delete payload.visitas; delete payload.huella_visual; delete payload.vector_ia;
+
+    if (!obraEditandoId.value || imgFiles[1]) {
+      if (!url1 && !imgFiles[1]) throw new Error("Debes subir al menos la Foto Principal (Foto 1).")
+      const firmasVisuales = await generarFirmasVisualesObra(imgFiles[1] || url1)
+      if (firmasVisuales.huella_visual) payload.huella_visual = firmasVisuales.huella_visual
+      if (firmasVisuales.vector_ia) {
+        payload.vector_ia = firmasVisuales.vector_ia
+      } else if (obraEditandoId.value && imgFiles[1]) {
+        payload.vector_ia = null
+      }
+    }
 
     if (obraEditandoId.value) {
       const { error } = await supabase.from('obras').update(payload).eq('id', obraEditandoId.value)
