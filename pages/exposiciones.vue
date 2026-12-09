@@ -434,9 +434,12 @@ const buscarObraPorImagen = async (file) => {
           resultadosImagen.value = resp.resultados
           modoBusquedaImagen.value = 'ia'
           resueltoConIa = true
+        } else if (resp?.motivo) {
+          console.info('[Búsqueda Visual] Respaldo local activado:', resp.motivo)
         }
       }
-    } catch {
+    } catch (err) {
+      console.info('[Búsqueda Visual] Endpoint IA no disponible, usando respaldo local:', err)
       resueltoConIa = false
     }
 
