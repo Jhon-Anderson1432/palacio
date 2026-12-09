@@ -9,17 +9,33 @@
     <GaleriaHeader :t="t" />
 
     <!-- Panel de Filtros Unificado -->
-    <GaleriaFiltros v-model:searchQuery="searchQuery" v-model:filtroTipo="filtroTipo"
-      v-model:filtroArtista="filtroArtista" v-model:filtroTecnica="filtroTecnica" v-model:filtroPrecio="filtroPrecio"
-      v-model:busquedaArtistaTexto="busquedaArtistaTexto" :artistasFiltrados="artistasFiltrados"
-      :listaTecnicas="listaTecnicas" :opcionesPrecio="opcionesPrecio" :etiquetaPrecioActual="etiquetaPrecioActual"
-      :hayFiltrosActivos="hayFiltrosActivos" :totalResultados="obrasProcesadas.length" :t="t"
-      @limpiarFiltros="limpiarTodosLosFiltros" />
+    <GaleriaFiltros
+      v-model:searchQuery="searchQuery"
+      v-model:filtroTipo="filtroTipo"
+      v-model:filtroArtista="filtroArtista"
+      v-model:filtroTecnica="filtroTecnica"
+      v-model:filtroPrecio="filtroPrecio"
+      v-model:busquedaArtistaTexto="busquedaArtistaTexto"
+      :artistasFiltrados="artistasFiltrados"
+      :listaTecnicas="listaTecnicas"
+      :opcionesPrecio="opcionesPrecio"
+      :etiquetaPrecioActual="etiquetaPrecioActual"
+      :hayFiltrosActivos="hayFiltrosActivos"
+      :totalResultados="obrasProcesadas.length"
+      :buscandoPorImagen="buscandoPorImagen"
+      :imagenBusquedaPreview="imagenBusquedaPreview"
+      :modoBusquedaImagen="modoBusquedaImagen"
+      :errorImagenBusqueda="errorImagenBusqueda"
+      :t="t"
+      @limpiarFiltros="limpiarTodosLosFiltros"
+      @buscarPorImagen="buscarObraPorImagen"
+      @limpiarImagenBusqueda="limpiarImagenBusqueda"
+    />
 
     <!-- Indicador de carga SSR y Cliente -->
-    <div v-if="status === 'pending'" class="flex flex-col items-center justify-center py-20 space-y-4 text-[#D4AF37]">
+    <div v-if="status === 'pending' || buscandoPorImagen" class="flex flex-col items-center justify-center py-20 space-y-4 text-[#D4AF37]">
       <div class="animate-spin rounded-full h-10 w-10 border-2 border-current border-t-transparent"></div>
-      <span class="uppercase tracking-[0.2em] text-xs font-bold animate-pulse">{{ t.syncing }}</span>
+      <span class="uppercase tracking-[0.2em] text-xs font-bold animate-pulse">{{ buscandoPorImagen ? t.visualAnalyzing : t.syncing }}</span>
     </div>
 
     <!-- Catálogo de Obras Indexable por Google -->
@@ -50,7 +66,12 @@ import GaleriaHeader from '~/components/galeria/GaleriaHeader.vue'
 import GaleriaFiltros from '~/components/galeria/GaleriaFiltros.vue'
 import GaleriaGrid from '~/components/galeria/GaleriaGrid.vue'
 import GaleriaPaginacion from '~/components/galeria/GaleriaPaginacion.vue'
-import { sanearTextoPlano } from '~/utils/seguridadInput'
+import { sanearTextoPlano, validarArchivoImagen } from '~/utils/seguridadInput'
+import {
+  calcularSimilitudHuellas,
+  generarHuellaVisualDesdeImagen,
+  prepararImagenJpegParaApi
+} from '~/utils/busquedaVisual'
 
 // === 1. SEO AGRESIVO Y FOCALIZADO ===
 useSeoMeta({
@@ -110,7 +131,15 @@ const traducciones = {
     priceHigh: 'Más de $5,000 USD',
     prevPage: 'Anterior',
     nextPage: 'Siguiente',
-    resultsCount: 'obras encontradas'
+    resultsCount: 'obras encontradas',
+    searchByImageBtn: 'Buscar obra por foto o imagen',
+    searchByImageShort: 'Foto',
+    visualAnalyzing: 'Analizando coincidencia visual...',
+    visualModeAi: 'Coincidencia Visual IA',
+    visualModeLocal: 'Coincidencia Visual Estándar',
+    visualClearImg: 'Quitar foto',
+    visualIndexEmpty: 'Aún no hay índice visual cargado para comparar obras.',
+    visualGenericError: 'No se pudo procesar esta imagen. Intenta con otro archivo JPG, PNG o WebP.'
   },
   en: {
     seoTitle: 'Art Gallery',
@@ -140,7 +169,15 @@ const traducciones = {
     priceHigh: 'Over $5,000 USD',
     prevPage: 'Previous',
     nextPage: 'Next',
-    resultsCount: 'artworks found'
+    resultsCount: 'artworks found',
+    searchByImageBtn: 'Search artwork by photo or image',
+    searchByImageShort: 'Photo',
+    visualAnalyzing: 'Analyzing visual match...',
+    visualModeAi: 'AI Visual Match',
+    visualModeLocal: 'Standard Visual Match',
+    visualClearImg: 'Remove photo',
+    visualIndexEmpty: 'Visual index is not populated yet for artworks.',
+    visualGenericError: 'Could not process this image. Try another JPG, PNG or WebP file.'
   },
   fr: {
     seoTitle: 'Galerie d\'Art',
@@ -170,7 +207,15 @@ const traducciones = {
     priceHigh: 'Plus de 5 000 $ USD',
     prevPage: 'Précédent',
     nextPage: 'Suivant',
-    resultsCount: 'œuvres trouvées'
+    resultsCount: 'œuvres trouvées',
+    searchByImageBtn: 'Rechercher une œuvre par photo ou image',
+    searchByImageShort: 'Photo',
+    visualAnalyzing: 'Analyse visuelle en cours...',
+    visualModeAi: 'Correspondance Visuelle IA',
+    visualModeLocal: 'Correspondance Visuelle Standard',
+    visualClearImg: 'Retirer la photo',
+    visualIndexEmpty: 'L\'index visuel des œuvres n\'est pas encore disponible.',
+    visualGenericError: 'Impossible de traiter cette image. Essayez un fichier JPG, PNG ou WebP.'
   },
   ja: {
     seoTitle: 'アートギャラリー',
@@ -200,7 +245,15 @@ const traducciones = {
     priceHigh: '5,000 USD以上',
     prevPage: '前へ',
     nextPage: '次へ',
-    resultsCount: '件の作品'
+    resultsCount: '件の作品',
+    searchByImageBtn: '写真や画像で作品を検索',
+    searchByImageShort: '写真',
+    visualAnalyzing: '画像を解析中...',
+    visualModeAi: 'AI画像一致',
+    visualModeLocal: '標準画像一致',
+    visualClearImg: '写真を削除',
+    visualIndexEmpty: '作品の視覚インデックスはまだ登録されていません。',
+    visualGenericError: '画像を処理できませんでした。別のJPG、PNG、またはWebP画像をお試しください。'
   }
 }
 
@@ -256,13 +309,160 @@ const etiquetaPrecioActual = computed(() => {
   return opc ? opc.label : t.value.allPrices
 })
 
+// Estados de búsqueda visual híbrida (Gemini IA + respaldo Canvas local bajo demanda)
+const buscandoPorImagen = ref(false)
+const imagenBusquedaPreview = ref('')
+const modoBusquedaImagen = ref('')
+const errorImagenBusqueda = ref('')
+const resultadosImagen = ref([])
+const huellasLocalesCache = ref(null)
+let busquedaVisualSeq = 0
+
+const revocarPreviewImagen = () => {
+  if (import.meta.client && imagenBusquedaPreview.value) {
+    URL.revokeObjectURL(imagenBusquedaPreview.value)
+  }
+  imagenBusquedaPreview.value = ''
+}
+
+const limpiarImagenBusqueda = () => {
+  busquedaVisualSeq++
+  buscandoPorImagen.value = false
+  revocarPreviewImagen()
+  modoBusquedaImagen.value = ''
+  errorImagenBusqueda.value = ''
+  resultadosImagen.value = []
+}
+
+const cargarHuellasLocalesUnaVez = async () => {
+  if (Array.isArray(huellasLocalesCache.value)) {
+    return huellasLocalesCache.value
+  }
+
+  const filas = []
+  let desde = 0
+  const lote = 1000
+
+  while (true) {
+    const { data, error } = await supabase
+      .from('obras')
+      .select('id, huella_visual')
+      .not('huella_visual', 'is', null)
+      .order('id', { ascending: true })
+      .range(desde, desde + lote - 1)
+
+    if (error || !data || data.length === 0) break
+    filas.push(...data)
+    if (data.length < lote) break
+    desde += lote
+  }
+
+  huellasLocalesCache.value = filas
+  return filas
+}
+
+const ejecutarRespaldoVisualLocal = async (file, token) => {
+  const huellaObjetivo = await generarHuellaVisualDesdeImagen(file)
+  const huellasCatalogo = await cargarHuellasLocalesUnaVez()
+
+  if (token !== busquedaVisualSeq) return
+
+  if (!huellasCatalogo || huellasCatalogo.length === 0) {
+    resultadosImagen.value = []
+    modoBusquedaImagen.value = 'local'
+    errorImagenBusqueda.value = t.value.visualIndexEmpty
+    return
+  }
+
+  const coincidencias = huellasCatalogo
+    .map((item) => ({
+      id: item.id,
+      score: calcularSimilitudHuellas(huellaObjetivo, item.huella_visual)
+    }))
+    .filter((item) => item.score >= 0.45)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 12)
+
+  // Si ninguna supera el umbral estricto, devolvemos las 6 más cercanas visualmente
+  const seleccion = coincidencias.length > 0
+    ? coincidencias
+    : huellasCatalogo
+        .map((item) => ({
+          id: item.id,
+          score: calcularSimilitudHuellas(huellaObjetivo, item.huella_visual)
+        }))
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 6)
+
+  resultadosImagen.value = seleccion
+  modoBusquedaImagen.value = 'local'
+}
+
+const buscarObraPorImagen = async (file) => {
+  if (!import.meta.client || !file) return
+
+  const validacion = validarArchivoImagen(file, 15)
+  if (!validacion.valido) {
+    limpiarImagenBusqueda()
+    errorImagenBusqueda.value = validacion.error
+    return
+  }
+
+  const token = ++busquedaVisualSeq
+  revocarPreviewImagen()
+  imagenBusquedaPreview.value = URL.createObjectURL(file)
+  buscandoPorImagen.value = true
+  errorImagenBusqueda.value = ''
+  resultadosImagen.value = []
+  paginaActual.value = 1
+
+  try {
+    let resueltoConIa = false
+
+    try {
+      const jpeg = await prepararImagenJpegParaApi(file)
+      if (token !== busquedaVisualSeq) return
+
+      if (jpeg.base64) {
+        const resp = await $fetch('/api/buscar-imagen', {
+          method: 'POST',
+          body: jpeg
+        })
+        if (token !== busquedaVisualSeq) return
+
+        if (resp?.modo === 'ia' && Array.isArray(resp.resultados) && resp.resultados.length > 0) {
+          resultadosImagen.value = resp.resultados
+          modoBusquedaImagen.value = 'ia'
+          resueltoConIa = true
+        }
+      }
+    } catch {
+      resueltoConIa = false
+    }
+
+    if (!resueltoConIa && token === busquedaVisualSeq) {
+      await ejecutarRespaldoVisualLocal(file, token)
+    }
+  } catch {
+    if (token === busquedaVisualSeq) {
+      resultadosImagen.value = []
+      errorImagenBusqueda.value = t.value.visualGenericError
+    }
+  } finally {
+    if (token === busquedaVisualSeq) {
+      buscandoPorImagen.value = false
+    }
+  }
+}
+
 const hayFiltrosActivos = computed(() => {
   return (
     (searchQuery.value && searchQuery.value.trim() !== '') ||
     filtroTipo.value !== 'Todos' ||
     filtroArtista.value !== 'Todos' ||
     filtroTecnica.value !== 'Todos' ||
-    filtroPrecio.value !== 'Todos'
+    filtroPrecio.value !== 'Todos' ||
+    Boolean(imagenBusquedaPreview.value)
   )
 })
 
@@ -273,6 +473,7 @@ const limpiarTodosLosFiltros = () => {
   busquedaArtistaTexto.value = ''
   filtroTecnica.value = 'Todos'
   filtroPrecio.value = 'Todos'
+  limpiarImagenBusqueda()
   paginaActual.value = 1
   if (route.query.artista) {
     router.replace({ query: {} })
@@ -336,6 +537,14 @@ const obrasProcesadas = computed(() => {
       o.tecnica?.toLowerCase().includes(term) ||
       o.titulo_en?.toLowerCase().includes(term)
     )
+  }
+
+  if (imagenBusquedaPreview.value && !buscandoPorImagen.value) {
+    const mapaScores = new Map(resultadosImagen.value.map((r) => [String(r.id), r.score]))
+    filtradas = filtradas
+      .filter((o) => mapaScores.has(String(o.id)))
+      .sort((a, b) => (mapaScores.get(String(b.id)) || 0) - (mapaScores.get(String(a.id)) || 0))
+    return filtradas
   }
 
   return [...filtradas].sort((a, b) => (a.titulo || '').localeCompare(b.titulo || '', 'es', { sensitivity: 'base' }))
@@ -473,6 +682,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   componenteActivo.value = false
+  revocarPreviewImagen()
 })
 
 definePageMeta({
