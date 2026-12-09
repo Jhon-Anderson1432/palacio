@@ -108,10 +108,12 @@ export const generarEmbeddingImagenGemini = async (
     )
 
     if (response.status === 429) {
+      console.warn('[Gemini Embedding] Cuota excedida (HTTP 429), activando respaldo local.')
       return { ok: false, motivo: 'cuota_excedida' }
     }
 
     if (!response.ok) {
+      console.warn(`[Gemini Embedding] Respuesta HTTP ${response.status}; revisa tu GEMINI_API_KEY o restricciones en Google AI Studio.`)
       return { ok: false, motivo: `http_${response.status}` }
     }
 
@@ -122,7 +124,8 @@ export const generarEmbeddingImagenGemini = async (
     }
 
     return { ok: true, vector: normalizarVectorL2(valores) }
-  } catch {
+  } catch (err) {
+    console.warn('[Gemini Embedding] Error de conexión/timeout:', err instanceof Error ? err.message : 'desconocido')
     return { ok: false, motivo: 'error_red' }
   }
 }
@@ -161,6 +164,8 @@ export const obtenerIndiceVectoresObras = async (event: H3Event): Promise<ObraVe
     desde += tamanoLote
   }
 
-  cacheVectores = { items, timestamp: ahora }
+  if (items.length > 0) {
+    cacheVectores = { items, timestamp: ahora }
+  }
   return items
 }
