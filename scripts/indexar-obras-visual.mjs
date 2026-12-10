@@ -36,6 +36,7 @@ cargarEnvLocal()
 
 const usarReserva = process.argv.includes('--backup') || process.env.USE_BACKUP === 'true'
 const soloLocal = process.argv.includes('--solo-local')
+const forzarLocal = process.argv.includes('--forzar-local')
 
 const SUPABASE_URL = usarReserva ? process.env.SUPABASE_URL_RESERVA : process.env.SUPABASE_URL
 const SUPABASE_KEY = usarReserva
@@ -46,6 +47,24 @@ const DELAY_MS = Math.max(250, Number(process.env.GEMINI_DELAY_MS) || 1200)
 
 if (!SUPABASE_URL || !SUPABASE_KEY) {
   console.error('❌ Faltan variables SUPABASE_URL o SUPABASE_SERVICE_ROLE_KEY / SUPABASE_KEY.')
+  process.exit(1)
+}
+
+const esLlavePublica = (clave) => {
+  if (clave.startsWith('sb_publishable_')) return true
+  if (clave.startsWith('eyJ')) {
+    try {
+      const payload = JSON.parse(Buffer.from(clave.split('.')[1], 'base64url').toString('utf8'))
+      return payload?.role === 'anon'
+    } catch {}
+  }
+  return false
+}
+
+if (esLlavePublica(SUPABASE_KEY)) {
+  const varEsperada = usarReserva ? 'BACKUP_SERVICE_ROLE_KEY' : 'PRIMARY_SERVICE_ROLE_KEY'
+  console.error(`❌ La llave cargada para ${usarReserva ? 'RESERVA' : 'PRINCIPAL'} es pública/publishable y Supabase bloqueará las escrituras por RLS sin guardar cambios.`)
+  console.error(`👉 Agrega temporalmente ${varEsperada}=sb_secret_... (la Secret Key de Supabase) en tu .env, ejecuta este script y luego bórrala del .env antes de subir al repo.`)
   process.exit(1)
 }
 
@@ -117,6 +136,7 @@ const procesarImagenConSharp = async (urlImagen) => {
   const inputBuffer = Buffer.from(arrayBuffer)
 
   const rgbaBuffer = await sharp(inputBuffer)
+    .rotate()
     .flatten({ background: '#0a0a0a' })
     .resize(32, 32, { fit: 'fill' })
     .ensureAlpha()
@@ -126,6 +146,7 @@ const procesarImagenConSharp = async (urlImagen) => {
   const huellaObj = construirHuellaDesdeBuffer32x32(rgbaBuffer)
 
   const jpegBuffer = await sharp(inputBuffer)
+    .rotate()
     .flatten({ background: '#0a0a0a' })
     .resize(512, 512, { fit: 'inside', withoutEnlargement: true })
     .jpeg({ quality: 82 })
@@ -151,7 +172,9 @@ const fetchObrasPendientes = async () => {
       .order('id', { ascending: true })
       .range(desde, desde + lote - 1)
 
-    if (soloLocal) {
+    if (forzarLocal) {
+      // Con --forzar-local consultamos todas las obras válidas para actualizar huella_visual a v2
+    } else if (soloLocal) {
       query = query.is('huella_visual', null)
     } else {
       query = query.or('huella_visual.is.null,vector_ia.is.null')
@@ -174,6 +197,7 @@ const main = async () => {
   console.log('Indexación Visual de Obras (Huella Local + Gemini IA)')
   console.log(`Base destino : ${usarReserva ? 'RESERVA' : 'PRINCIPAL'} (${SUPABASE_URL})`)
   console.log(`Gemini IA    : ${!soloLocal && GEMINI_API_KEY ? 'ACTIVADO (Free Tier con pausa)' : 'DESACTIVADO (solo huella_visual)'}`)
+  console.log(`Forzar local : ${forzarLocal ? 'ACTIVADO (reescribe huella_visual v2 sin tocar vector_ia)' : 'NO'}`)
   console.log('========================================================')
 
   const pendientes = await fetchObrasPendientes()
@@ -186,15 +210,15 @@ const main = async () => {
 
   let actualizadas = 0
   let errores = 0
+  let procesadas = 0
   let geminiPausadoPorCuota = !GEMINI_API_KEY || soloLocal
 
-  for (let i = 0; i < pendientes.length; i++) {
-    const obra = pendientes[i]
+  const procesarObra = async (obra) => {
     try {
       const { huellaVisual, jpegBuffer } = await procesarImagenConSharp(obra.imagen_1)
       const updatePayload = {}
 
-      if (!obra.huella_visual) {
+      if (forzarLocal || !obra.huella_visual) {
         updatePayload.huella_visual = huellaVisual
       }
 
@@ -218,23 +242,38 @@ const main = async () => {
       }
 
       if (Object.keys(updatePayload).length > 0) {
-        const { error: updateError } = await supabase
+        const { data: updatedRows, error: updateError } = await supabase
           .from('obras')
           .update(updatePayload)
           .eq('id', obra.id)
+          .select('id')
 
         if (updateError) throw updateError
+        if (!updatedRows || updatedRows.length === 0) {
+          throw new Error('RLS bloqueó la escritura (0 filas actualizadas). Verifica tu secret/service_role key.')
+        }
         actualizadas++
-      }
-
-      if ((i + 1) % 10 === 0 || i === pendientes.length - 1) {
-        console.log(`Progreso: ${i + 1}/${pendientes.length} procesadas (${actualizadas} actualizadas, ${errores} errores)`)
       }
     } catch (err) {
       errores++
       console.warn(`⚠️ Error en obra [${obra.id}] "${obra.titulo}": ${err.message}`)
+    } finally {
+      procesadas++
+      if (procesadas % 20 === 0 || procesadas === pendientes.length) {
+        console.log(`Progreso: ${procesadas}/${pendientes.length} procesadas (${actualizadas} actualizadas, ${errores} errores)`)
+      }
     }
   }
+
+  const concurrencia = geminiPausadoPorCuota ? 8 : 1
+  let cursor = 0
+  const workers = Array.from({ length: concurrencia }, async () => {
+    while (cursor < pendientes.length) {
+      const obra = pendientes[cursor++]
+      await procesarObra(obra)
+    }
+  })
+  await Promise.all(workers)
 
   console.log('\nProceso finalizado.')
   console.log(`Total actualizadas: ${actualizadas} | Errores: ${errores}`)

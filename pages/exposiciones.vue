@@ -68,8 +68,9 @@ import GaleriaGrid from '~/components/galeria/GaleriaGrid.vue'
 import GaleriaPaginacion from '~/components/galeria/GaleriaPaginacion.vue'
 import { sanearTextoPlano, validarArchivoImagen } from '~/utils/seguridadInput'
 import {
-  calcularSimilitudHuellas,
-  generarHuellaVisualDesdeImagen,
+  calcularMejorSimilitudHuellas,
+  generarCandidatosHuellaDesdeImagen,
+  parsearHuellaVisual,
   prepararImagenJpegParaApi
 } from '~/utils/busquedaVisual'
 
@@ -352,7 +353,10 @@ const cargarHuellasLocalesUnaVez = async () => {
       .range(desde, desde + lote - 1)
 
     if (error || !data || data.length === 0) break
-    filas.push(...data)
+    for (const fila of data) {
+      const huella = parsearHuellaVisual(fila.huella_visual)
+      if (huella) filas.push({ id: fila.id, huella })
+    }
     if (data.length < lote) break
     desde += lote
   }
@@ -362,7 +366,7 @@ const cargarHuellasLocalesUnaVez = async () => {
 }
 
 const ejecutarRespaldoVisualLocal = async (file, token) => {
-  const huellaObjetivo = await generarHuellaVisualDesdeImagen(file)
+  const candidatos = await generarCandidatosHuellaDesdeImagen(file)
   const huellasCatalogo = await cargarHuellasLocalesUnaVez()
 
   if (token !== busquedaVisualSeq) return
@@ -374,27 +378,19 @@ const ejecutarRespaldoVisualLocal = async (file, token) => {
     return
   }
 
-  const coincidencias = huellasCatalogo
+  const evaluadas = huellasCatalogo
     .map((item) => ({
       id: item.id,
-      score: calcularSimilitudHuellas(huellaObjetivo, item.huella_visual)
+      score: calcularMejorSimilitudHuellas(candidatos, item.huella)
     }))
-    .filter((item) => item.score >= 0.45)
     .sort((a, b) => b.score - a.score)
+
+  const coincidencias = evaluadas
+    .filter((item) => item.score >= 0.5)
     .slice(0, 12)
 
-  // Si ninguna supera el umbral estricto, devolvemos las 6 más cercanas visualmente
-  const seleccion = coincidencias.length > 0
-    ? coincidencias
-    : huellasCatalogo
-        .map((item) => ({
-          id: item.id,
-          score: calcularSimilitudHuellas(huellaObjetivo, item.huella_visual)
-        }))
-        .sort((a, b) => b.score - a.score)
-        .slice(0, 6)
-
-  resultadosImagen.value = seleccion
+  // Si ninguna supera el umbral principal, devolvemos las 6 más cercanas visualmente
+  resultadosImagen.value = coincidencias.length > 0 ? coincidencias : evaluadas.slice(0, 6)
   modoBusquedaImagen.value = 'local'
 }
 
