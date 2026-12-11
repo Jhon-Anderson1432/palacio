@@ -161,7 +161,7 @@
             </div>
           </div>
 
-          <div class="hidden md:flex flex-col gap-3 mt-auto pb-8">
+          <div class="hidden md:flex flex-col gap-3 mt-auto pb-5">
             <button @click="preguntarPorWhatsApp"
               class="group flex items-center justify-center w-full py-4 bg-black border border-[#D4AF37] text-[#D4AF37] font-bold hover:bg-[#D4AF37] hover:text-black focus:outline-none focus:ring-4 focus:ring-[#D4AF37]/30 transition-all duration-500 rounded-2xl shadow-[0_0_20px_rgba(212,175,55,0.1)] hover:shadow-[0_0_35px_rgba(212,175,55,0.4)] active:scale-95">
               <span
@@ -187,6 +187,19 @@
               </span>
             </button>
           </div>
+
+          <NuxtLink
+            :to="{ path: '/exposiciones', query: { modo: 'visual' } }"
+            class="mt-1 md:mt-0 mb-4 md:mb-6 max-w-md mx-auto lg:max-w-none w-full flex items-center gap-3 px-4 py-3 rounded-2xl bg-white/[0.02] hover:bg-[#D4AF37]/[0.06] border border-white/10 hover:border-[#D4AF37]/40 transition-all duration-300 group focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/40"
+          >
+            <span class="shrink-0 w-8 h-8 rounded-full bg-white/5 border border-white/10 group-hover:border-[#D4AF37]/40 flex items-center justify-center text-sm" aria-hidden="true">📷</span>
+            <div class="text-left min-w-0">
+              <p class="text-[11px] text-neutral-400 leading-snug">{{ t.qrMismatchHint }}</p>
+              <p class="text-[11px] text-[#D4AF37] font-semibold tracking-wide group-hover:underline underline-offset-4 mt-0.5">
+                {{ t.qrMismatchCta }} →
+              </p>
+            </div>
+          </NuxtLink>
         </div>
       </div>
 
@@ -324,10 +337,10 @@ const enlaceCopiado = ref(false)
 let timeoutCopiado = null
 
 const traducciones = {
-  es: { acquireBtn: 'Solicitar Adquisición', shareBtn: 'Compartir Obra', linkCopied: 'Enlace copiado', shareText: (titulo, autor) => autor ? `Mira esta obra en el Palacio Nacional Medellín: "${titulo}" de ${autor}` : `Mira esta obra en el Palacio Nacional Medellín: "${titulo}"`, techniqueLabel: 'Técnica', dimensionsLabel: 'Dimensión', valueLabel: 'Valor', contactLabel: 'WhatsApp', infoLabel: 'Info detallada', paintingLabel: 'Pintura', sculptureLabel: 'Escultura', moreByArtist: 'Ver más obras de' },
-  en: { acquireBtn: 'Request Acquisition', shareBtn: 'Share Artwork', linkCopied: 'Link copied', shareText: (titulo, autor) => autor ? `Check out this artwork at Palacio Nacional Medellín: "${titulo}" by ${autor}` : `Check out this artwork at Palacio Nacional Medellín: "${titulo}"`, techniqueLabel: 'Technique', dimensionsLabel: 'Dimensions', valueLabel: 'Value', contactLabel: 'WhatsApp', infoLabel: 'Detailed info', paintingLabel: 'Painting', sculptureLabel: 'Sculpture', moreByArtist: 'More works by' },
-  fr: { acquireBtn: 'Demander l\'acquisition', shareBtn: 'Partager l\'œuvre', linkCopied: 'Lien copié', shareText: (titulo, autor) => autor ? `Découvrez cette œuvre au Palacio Nacional Medellín : "${titulo}" de ${autor}` : `Découvrez cette œuvre au Palacio Nacional Medellín : "${titulo}"`, techniqueLabel: 'Technique', dimensionsLabel: 'Dimensions', valueLabel: 'Valeur', contactLabel: 'WhatsApp', infoLabel: 'Infos détaillées', paintingLabel: 'Peinture', sculptureLabel: 'Sculpture', moreByArtist: 'Plus d\'œuvres de' },
-  ja: { acquireBtn: '取得をリクエスト', shareBtn: '作品を共有', linkCopied: 'リンクをコピーしました', shareText: (titulo, autor) => autor ? `Palacio Nacional Medellín の作品をご覧ください:「${titulo}」（${autor}）` : `Palacio Nacional Medellín の作品をご覧ください:「${titulo}」`, techniqueLabel: '手法', dimensionsLabel: '寸法', valueLabel: '価値', contactLabel: 'WhatsApp', infoLabel: '詳細情報', paintingLabel: '絵画', sculptureLabel: '彫刻', moreByArtist: 'この作家の他の作品:' }
+  es: { acquireBtn: 'Solicitar Adquisición', shareBtn: 'Compartir Obra', linkCopied: 'Enlace copiado', shareText: (titulo, autor) => autor ? `Mira esta obra en el Palacio Nacional Medellín: "${titulo}" de ${autor}` : `Mira esta obra en el Palacio Nacional Medellín: "${titulo}"`, techniqueLabel: 'Técnica', dimensionsLabel: 'Dimensión', valueLabel: 'Valor', contactLabel: 'WhatsApp', infoLabel: 'Info detallada', paintingLabel: 'Pintura', sculptureLabel: 'Escultura', moreByArtist: 'Ver más obras de', qrMismatchHint: '¿Esta ficha no coincide con la obra que estás viendo?', qrMismatchCta: 'Encuéntrala con una foto' },
+  en: { acquireBtn: 'Request Acquisition', shareBtn: 'Share Artwork', linkCopied: 'Link copied', shareText: (titulo, autor) => autor ? `Check out this artwork at Palacio Nacional Medellín: "${titulo}" by ${autor}` : `Check out this artwork at Palacio Nacional Medellín: "${titulo}"`, techniqueLabel: 'Technique', dimensionsLabel: 'Dimensions', valueLabel: 'Value', contactLabel: 'WhatsApp', infoLabel: 'Detailed info', paintingLabel: 'Painting', sculptureLabel: 'Sculpture', moreByArtist: 'More works by', qrMismatchHint: 'Doesn\'t match the artwork in front of you?', qrMismatchCta: 'Find it with a photo' },
+  fr: { acquireBtn: 'Demander l\'acquisition', shareBtn: 'Partager l\'œuvre', linkCopied: 'Lien copié', shareText: (titulo, autor) => autor ? `Découvrez cette œuvre au Palacio Nacional Medellín : "${titulo}" de ${autor}` : `Découvrez cette œuvre au Palacio Nacional Medellín : "${titulo}"`, techniqueLabel: 'Technique', dimensionsLabel: 'Dimensions', valueLabel: 'Valeur', contactLabel: 'WhatsApp', infoLabel: 'Infos détaillées', paintingLabel: 'Peinture', sculptureLabel: 'Sculpture', moreByArtist: 'Plus d\'œuvres de', qrMismatchHint: 'Cette fiche ne correspond pas à l\'œuvre devant vous ?', qrMismatchCta: 'Trouvez-la avec une photo' },
+  ja: { acquireBtn: '取得をリクエスト', shareBtn: '作品を共有', linkCopied: 'リンクをコピーしました', shareText: (titulo, autor) => autor ? `Palacio Nacional Medellín の作品をご覧ください:「${titulo}」（${autor}）` : `Palacio Nacional Medellín の作品をご覧ください:「${titulo}」`, techniqueLabel: '手法', dimensionsLabel: '寸法', valueLabel: '価値', contactLabel: 'WhatsApp', infoLabel: '詳細情報', paintingLabel: '絵画', sculptureLabel: '彫刻', moreByArtist: 'この作家の他の作品:', qrMismatchHint: '目の前の作品と情報が一致しませんか？', qrMismatchCta: '写真から作品を探す' }
 }
 
 const t = computed(() => traducciones[idiomaGlobal.value] || traducciones['es'])

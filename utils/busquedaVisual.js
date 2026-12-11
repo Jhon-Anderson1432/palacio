@@ -486,6 +486,25 @@ export const generarCandidatosHuellaDesdeImagen = async (fuente) => {
 }
 
 /**
+ * Genera una miniatura JPEG ligera en Data URL (~160px, ~5 KB) apta para persistir vista previa en sesión sin fugas de blob.
+ */
+export const generarMiniaturaPreviewDataUrl = async (fuente, { maxLado = 160, calidad = 0.78 } = {}) => {
+  if (typeof window === 'undefined' || typeof document === 'undefined') {
+    return ''
+  }
+
+  const img = await cargarImagenDom(fuente)
+  const natW = Math.max(1, img.naturalWidth || img.width || maxLado)
+  const natH = Math.max(1, img.naturalHeight || img.height || maxLado)
+  const ratio = Math.min(1, maxLado / Math.max(natW, natH))
+  const w = Math.max(1, Math.round(natW * ratio))
+  const h = Math.max(1, Math.round(natH * ratio))
+
+  const { canvas } = dibujarEnCanvas(img, w, h)
+  return canvas.toDataURL('image/jpeg', calidad)
+}
+
+/**
  * Convierte y comprime cualquier imagen (JPG/PNG/WebP) a JPEG <= 512px en base64 para Gemini.
  */
 export const prepararImagenJpegParaApi = async (fuente, { maxDimension = 512, calidad = 0.82 } = {}) => {

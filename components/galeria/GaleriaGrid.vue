@@ -4,11 +4,30 @@
       v-for="(obra, index) in obras" 
       :key="obra.id" 
       itemscope itemtype="https://schema.org/VisualArtwork"
-      class="obra-card group bg-neutral-900/40 border border-white/5 rounded-3xl overflow-hidden hover:border-[#D4AF37]/40 hover:bg-neutral-900/80 hover:shadow-[0_15px_40px_rgba(212,175,55,0.15)] transition-all duration-500 flex flex-col relative"
+      :class="[
+        'obra-card group rounded-3xl overflow-hidden transition-all duration-500 flex flex-col relative border',
+        busquedaVisualActiva && obra.ordenVisual === 1
+          ? 'bg-neutral-900/75 border-[#D4AF37]/80 ring-1 ring-[#D4AF37]/30 shadow-[0_0_35px_rgba(212,175,55,0.18)] hover:border-[#D4AF37] hover:bg-neutral-900/90'
+          : 'bg-neutral-900/40 border-white/5 hover:border-[#D4AF37]/40 hover:bg-neutral-900/80 hover:shadow-[0_15px_40px_rgba(212,175,55,0.15)]'
+      ]"
     >
       
       <div class="absolute top-4 left-4 z-10 bg-black/70 backdrop-blur-md px-4 py-1.5 rounded-full border border-white/10 text-[10px] text-[#D4AF37] font-bold uppercase tracking-widest">
         {{ obra.tipo === 'Escultura' ? t.sculptureLabel : t.paintingLabel }}
+      </div>
+
+      <div
+        v-if="busquedaVisualActiva && obra.ordenVisual === 1"
+        class="absolute top-4 right-4 z-10 bg-[#D4AF37] text-black px-3.5 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-widest shadow-[0_4px_16px_rgba(212,175,55,0.4)] flex items-center gap-1"
+      >
+        <span aria-hidden="true">★</span>
+        <span>{{ t.visualBestMatch }}</span>
+      </div>
+      <div
+        v-else-if="busquedaVisualActiva && obra.ordenVisual > 1"
+        class="absolute top-4 right-4 z-10 bg-black/75 backdrop-blur-md px-3.5 py-1.5 rounded-full border border-white/15 text-[10px] text-neutral-300 font-semibold uppercase tracking-widest"
+      >
+        {{ t.visualSimilarOption }}
       </div>
 
       <figure class="relative aspect-square overflow-hidden bg-black/50">
@@ -113,6 +132,10 @@ const props = defineProps({
   idiomaGlobal: {
     type: String,
     default: 'es'
+  },
+  busquedaVisualActiva: {
+    type: Boolean,
+    default: false
   },
   t: {
     type: Object,
