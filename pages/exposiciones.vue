@@ -10,6 +10,7 @@
 
     <!-- Panel de Filtros Unificado -->
     <GaleriaFiltros
+      id="panel-filtros-galeria"
       v-model:searchQuery="searchQuery"
       v-model:filtroTipo="filtroTipo"
       v-model:filtroArtista="filtroArtista"
@@ -26,6 +27,7 @@
       :imagenBusquedaPreview="imagenBusquedaPreview"
       :modoBusquedaImagen="modoBusquedaImagen"
       :errorImagenBusqueda="errorImagenBusqueda"
+      :destacarBuscadorVisual="destacarBuscadorVisual"
       :t="t"
       @limpiarFiltros="limpiarTodosLosFiltros"
       @buscarPorImagen="buscarObraPorImagen"
@@ -41,7 +43,7 @@
     <!-- Catálogo de Obras Indexable por Google -->
     <section id="catalogo-obras" v-else-if="obrasFiltradas.length > 0"
       class="relative z-10 max-w-7xl mx-auto flex flex-col" aria-label="Catálogo de Obras de Arte">
-      <GaleriaGrid :obras="obrasFiltradas" :componenteActivo="componenteActivo" :idiomaGlobal="idiomaGlobal" :t="t" />
+      <GaleriaGrid :obras="obrasFiltradas" :componenteActivo="componenteActivo" :idiomaGlobal="idiomaGlobal" :busquedaVisualActiva="busquedaVisualActiva" :t="t" />
 
       <!-- Sistema de Paginación Numérica -->
       <GaleriaPaginacion :paginaActual="paginaActual" :totalPaginas="totalPaginas" :paginasVisibles="paginasVisibles"
@@ -70,6 +72,7 @@ import { sanearTextoPlano, validarArchivoImagen } from '~/utils/seguridadInput'
 import {
   calcularMejorSimilitudHuellas,
   generarCandidatosHuellaDesdeImagen,
+  generarMiniaturaPreviewDataUrl,
   parsearHuellaVisual,
   prepararImagenJpegParaApi
 } from '~/utils/busquedaVisual'
@@ -91,15 +94,15 @@ const idiomaGlobal = useState('idiomaGlobal', () => 'es')
 
 const componenteActivo = ref(false)
 
-// ESTADOS REACTIVOS DE FILTROS
-const searchQuery = ref('')
-const filtroTipo = ref('Todos')
-const filtroArtista = ref('Todos')
-const busquedaArtistaTexto = ref('')
-const filtroTecnica = ref('Todos')
-const filtroPrecio = ref('Todos')
+// ESTADOS REACTIVOS PERSISTENTES DE FILTROS (conservados al navegar al detalle de obra)
+const searchQuery = useState('galeria_searchQuery', () => '')
+const filtroTipo = useState('galeria_filtroTipo', () => 'Todos')
+const filtroArtista = useState('galeria_filtroArtista', () => 'Todos')
+const busquedaArtistaTexto = useState('galeria_busquedaArtistaTexto', () => '')
+const filtroTecnica = useState('galeria_filtroTecnica', () => 'Todos')
+const filtroPrecio = useState('galeria_filtroPrecio', () => 'Todos')
 
-const paginaActual = ref(1)
+const paginaActual = useState('galeria_paginaActual', () => 1)
 const limitePorPagina = 12
 
 // === TRADUCCIONES EN 4 IDIOMAS ===
@@ -135,8 +138,11 @@ const traducciones = {
     resultsCount: 'obras encontradas',
     searchByImageBtn: 'Buscar obra por foto o imagen',
     searchByImageShort: 'Foto',
+    visualSearchHint: '¿No sabes el título? Toca 📷 Foto para buscarla con una imagen.',
+    visualBestMatch: 'Mejor coincidencia',
+    visualSimilarOption: 'Opción similar',
     visualAnalyzing: 'Analizando coincidencia visual...',
-    visualModeAi: 'Coincidencia Visual IA',
+    visualModeAi: 'Coincidencia Visual',
     visualModeLocal: 'Coincidencia Visual Estándar',
     visualClearImg: 'Quitar foto',
     visualIndexEmpty: 'Aún no hay índice visual cargado para comparar obras.',
@@ -173,8 +179,11 @@ const traducciones = {
     resultsCount: 'artworks found',
     searchByImageBtn: 'Search artwork by photo or image',
     searchByImageShort: 'Photo',
+    visualSearchHint: 'Don\'t know the title? Tap 📷 Photo to search by image.',
+    visualBestMatch: 'Best match',
+    visualSimilarOption: 'Similar option',
     visualAnalyzing: 'Analyzing visual match...',
-    visualModeAi: 'AI Visual Match',
+    visualModeAi: 'Visual Match',
     visualModeLocal: 'Standard Visual Match',
     visualClearImg: 'Remove photo',
     visualIndexEmpty: 'Visual index is not populated yet for artworks.',
@@ -211,8 +220,11 @@ const traducciones = {
     resultsCount: 'œuvres trouvées',
     searchByImageBtn: 'Rechercher une œuvre par photo ou image',
     searchByImageShort: 'Photo',
+    visualSearchHint: 'Titre inconnu ? Touchez 📷 Photo pour rechercher par image.',
+    visualBestMatch: 'Meilleure correspondance',
+    visualSimilarOption: 'Option similaire',
     visualAnalyzing: 'Analyse visuelle en cours...',
-    visualModeAi: 'Correspondance Visuelle IA',
+    visualModeAi: 'Correspondance Visuelle',
     visualModeLocal: 'Correspondance Visuelle Standard',
     visualClearImg: 'Retirer la photo',
     visualIndexEmpty: 'L\'index visuel des œuvres n\'est pas encore disponible.',
@@ -249,8 +261,11 @@ const traducciones = {
     resultsCount: '件の作品',
     searchByImageBtn: '写真や画像で作品を検索',
     searchByImageShort: '写真',
+    visualSearchHint: 'タイトルが不明な場合は、📷 写真 から画像で検索できます。',
+    visualBestMatch: '最も近い一致',
+    visualSimilarOption: '類似の作品',
     visualAnalyzing: '画像を解析中...',
-    visualModeAi: 'AI画像一致',
+    visualModeAi: '画像一致',
     visualModeLocal: '標準画像一致',
     visualClearImg: '写真を削除',
     visualIndexEmpty: '作品の視覚インデックスはまだ登録されていません。',
@@ -310,20 +325,64 @@ const etiquetaPrecioActual = computed(() => {
   return opc ? opc.label : t.value.allPrices
 })
 
-// Estados de búsqueda visual híbrida (Gemini IA + respaldo Canvas local bajo demanda)
+// Estados de búsqueda visual híbrida persistentes entre rutas (Gemini IA + respaldo local)
+const CLAVE_SESION_BUSQUEDA_VISUAL = 'palacio_busqueda_visual_v1'
 const buscandoPorImagen = ref(false)
-const imagenBusquedaPreview = ref('')
-const modoBusquedaImagen = ref('')
-const errorImagenBusqueda = ref('')
-const resultadosImagen = ref([])
-const huellasLocalesCache = ref(null)
+const destacarBuscadorVisual = ref(false)
+const imagenBusquedaPreview = useState('galeria_imagenBusquedaPreview', () => '')
+const modoBusquedaImagen = useState('galeria_modoBusquedaImagen', () => '')
+const errorImagenBusqueda = useState('galeria_errorImagenBusqueda', () => '')
+const resultadosImagen = useState('galeria_resultadosImagen', () => [])
+const huellasLocalesCache = useState('galeria_huellasLocalesCache', () => null)
 let busquedaVisualSeq = 0
+let destacarVisualTimer = null
 
 const revocarPreviewImagen = () => {
-  if (import.meta.client && imagenBusquedaPreview.value) {
+  if (import.meta.client && imagenBusquedaPreview.value && imagenBusquedaPreview.value.startsWith('blob:')) {
     URL.revokeObjectURL(imagenBusquedaPreview.value)
   }
   imagenBusquedaPreview.value = ''
+}
+
+const guardarEstadoBusquedaVisualEnSesion = () => {
+  if (!import.meta.client || typeof sessionStorage === 'undefined') return
+  try {
+    if (!imagenBusquedaPreview.value || resultadosImagen.value.length === 0) {
+      sessionStorage.removeItem(CLAVE_SESION_BUSQUEDA_VISUAL)
+      return
+    }
+    // Solo persistimos en sessionStorage si es un Data URL ligero (~5-8 KB)
+    if (!imagenBusquedaPreview.value.startsWith('data:')) return
+    sessionStorage.setItem(CLAVE_SESION_BUSQUEDA_VISUAL, JSON.stringify({
+      preview: imagenBusquedaPreview.value,
+      modo: modoBusquedaImagen.value,
+      resultados: resultadosImagen.value
+    }))
+  } catch {
+    // Silencioso si el navegador restringe sessionStorage
+  }
+}
+
+const restaurarEstadoBusquedaVisualDesdeSesion = () => {
+  if (!import.meta.client || typeof sessionStorage === 'undefined') return
+  if (imagenBusquedaPreview.value && resultadosImagen.value.length > 0) return
+  try {
+    const raw = sessionStorage.getItem(CLAVE_SESION_BUSQUEDA_VISUAL)
+    if (!raw) return
+    const parsed = JSON.parse(raw)
+    if (
+      typeof parsed?.preview === 'string' &&
+      parsed.preview.startsWith('data:image/') &&
+      Array.isArray(parsed?.resultados) &&
+      parsed.resultados.length > 0
+    ) {
+      imagenBusquedaPreview.value = parsed.preview
+      modoBusquedaImagen.value = typeof parsed.modo === 'string' ? parsed.modo : 'ia'
+      resultadosImagen.value = parsed.resultados
+    }
+  } catch {
+    sessionStorage.removeItem(CLAVE_SESION_BUSQUEDA_VISUAL)
+  }
 }
 
 const limpiarImagenBusqueda = () => {
@@ -333,7 +392,12 @@ const limpiarImagenBusqueda = () => {
   modoBusquedaImagen.value = ''
   errorImagenBusqueda.value = ''
   resultadosImagen.value = []
+  guardarEstadoBusquedaVisualEnSesion()
 }
+
+const busquedaVisualActiva = computed(() => {
+  return Boolean(imagenBusquedaPreview.value) && !buscandoPorImagen.value && resultadosImagen.value.length > 0
+})
 
 const cargarHuellasLocalesUnaVez = async () => {
   if (Array.isArray(huellasLocalesCache.value)) {
@@ -415,6 +479,8 @@ const buscarObraPorImagen = async (file) => {
   try {
     let resueltoConIa = false
 
+    const promesaMiniatura = generarMiniaturaPreviewDataUrl(file).catch(() => '')
+
     try {
       const jpeg = await prepararImagenJpegParaApi(file)
       if (token !== busquedaVisualSeq) return
@@ -442,10 +508,23 @@ const buscarObraPorImagen = async (file) => {
     if (!resueltoConIa && token === busquedaVisualSeq) {
       await ejecutarRespaldoVisualLocal(file, token)
     }
+
+    const miniaturaDataUrl = await promesaMiniatura
+    if (token === busquedaVisualSeq && miniaturaDataUrl) {
+      if (imagenBusquedaPreview.value && imagenBusquedaPreview.value.startsWith('blob:')) {
+        URL.revokeObjectURL(imagenBusquedaPreview.value)
+      }
+      imagenBusquedaPreview.value = miniaturaDataUrl
+    }
+
+    if (token === busquedaVisualSeq) {
+      guardarEstadoBusquedaVisualEnSesion()
+    }
   } catch {
     if (token === busquedaVisualSeq) {
       resultadosImagen.value = []
       errorImagenBusqueda.value = t.value.visualGenericError
+      guardarEstadoBusquedaVisualEnSesion()
     }
   } finally {
     if (token === busquedaVisualSeq) {
@@ -484,6 +563,7 @@ const aplicarFiltroArtistaDesdeQuery = (artistaQuery) => {
   if (typeof artistaQuery !== 'string') return
   const saneado = sanearTextoPlano(artistaQuery, { maxLongitud: 80 })
   if (saneado !== '') {
+    limpiarImagenBusqueda()
     const limpio = saneado.toLowerCase()
     const matchExacto = listaArtistas.value.find(a => a.trim().toLowerCase() === limpio)
     const valorArtista = matchExacto || saneado
@@ -492,11 +572,42 @@ const aplicarFiltroArtistaDesdeQuery = (artistaQuery) => {
   }
 }
 
+const activarDestacadoVisualDesdeQuery = (modoQuery) => {
+  if (!import.meta.client || modoQuery !== 'visual') return
+  destacarBuscadorVisual.value = true
+  errorImagenBusqueda.value = ''
+
+  if (destacarVisualTimer) clearTimeout(destacarVisualTimer)
+  destacarVisualTimer = setTimeout(() => {
+    destacarBuscadorVisual.value = false
+    destacarVisualTimer = null
+  }, 2800)
+
+  nextTick(() => {
+    const panel = document.getElementById('panel-filtros-galeria')
+    if (panel) {
+      const top = Math.max(0, panel.getBoundingClientRect().top + window.scrollY - 90)
+      window.scrollTo({ top, behavior: 'smooth' })
+    }
+  })
+
+  if (route.query.modo) {
+    const { modo, ...restoQuery } = route.query
+    router.replace({ query: restoQuery })
+  }
+}
+
 aplicarFiltroArtistaDesdeQuery(route.query.artista)
 
 watch(() => route.query.artista, (nuevoArtista) => {
   if (nuevoArtista) {
     aplicarFiltroArtistaDesdeQuery(nuevoArtista)
+  }
+})
+
+watch(() => route.query.modo, (nuevoModo) => {
+  if (nuevoModo === 'visual') {
+    activarDestacadoVisualDesdeQuery(nuevoModo)
   }
 })
 
@@ -543,6 +654,7 @@ const obrasProcesadas = computed(() => {
     filtradas = filtradas
       .filter((o) => mapaScores.has(String(o.id)))
       .sort((a, b) => (mapaScores.get(String(b.id)) || 0) - (mapaScores.get(String(a.id)) || 0))
+      .map((o, idx) => ({ ...o, ordenVisual: idx + 1 }))
     return filtradas
   }
 
@@ -674,14 +786,24 @@ useHead({
 
 onMounted(() => {
   componenteActivo.value = true
-  if (import.meta.client && route && !route.hash) {
-    window.scrollTo({ top: 0, behavior: 'instant' })
+  if (import.meta.client) {
+    if (!route.query.artista) {
+      restaurarEstadoBusquedaVisualDesdeSesion()
+    }
+    if (route.query.modo === 'visual') {
+      activarDestacadoVisualDesdeQuery('visual')
+    } else if (!route.hash) {
+      window.scrollTo({ top: 0, behavior: 'instant' })
+    }
   }
 })
 
 onBeforeUnmount(() => {
   componenteActivo.value = false
-  revocarPreviewImagen()
+  if (destacarVisualTimer) {
+    clearTimeout(destacarVisualTimer)
+    destacarVisualTimer = null
+  }
 })
 
 definePageMeta({

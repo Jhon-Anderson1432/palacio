@@ -2,57 +2,61 @@
   <section class="relative z-30 max-w-7xl mx-auto mb-12 bg-[#0c0c0c]/90 border border-[#D4AF37]/25 rounded-3xl p-5 sm:p-7 md:p-8 backdrop-blur-2xl shadow-[0_20px_50px_rgba(0,0,0,0.8)]" aria-label="Filtros del catálogo">
     
     <!-- FILA 1: Buscador general + Búsqueda por imagen + Filtro de Tipo -->
-    <div class="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-5 pb-6 border-b border-white/10">
+    <div class="flex flex-col lg:flex-row items-stretch lg:items-start justify-between gap-5 pb-6 border-b border-white/10">
       
       <!-- Buscador general por texto y fotografía -->
       <div
-        class="relative flex-1 max-w-xl"
+        class="flex-1 max-w-xl"
         @dragover.prevent="arrastrandoImagen = true"
         @dragleave.prevent="arrastrandoImagen = false"
         @drop.prevent="onSoltarImagen"
       >
-        <input 
-          :value="searchQuery"
-          @input="$emit('update:searchQuery', $event.target.value)"
-          @paste="onPegarImagen"
-          type="text" 
-          maxlength="100"
-          :placeholder="t.searchPlaceholder"
-          :class="[
-            'w-full bg-[#141414] border focus:border-[#D4AF37] focus:bg-[#1a1a1a] rounded-full py-3.5 pl-12 pr-24 text-white text-xs md:text-sm outline-none transition-all duration-300 font-light placeholder:text-neutral-500 shadow-inner focus:ring-2 focus:ring-[#D4AF37]/20',
-            arrastrandoImagen ? 'border-[#D4AF37] ring-2 ring-[#D4AF37]/40 bg-[#1c1a12]' : 'border-white/15'
-          ]"
-        />
-        <span class="absolute left-4 top-1/2 -translate-y-1/2 text-neutral-400 text-base pointer-events-none select-none">🔍</span>
-
-        <div class="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
-          <button 
-            v-if="searchQuery" 
-            type="button"
-            @click="$emit('update:searchQuery', '')"
-            class="text-neutral-400 hover:text-white text-sm p-1.5 transition-colors"
-            title="Limpiar búsqueda"
-            aria-label="Limpiar búsqueda"
-          >
-            ✕
-          </button>
-
-          <button
-            type="button"
-            @click="abrirSelectorImagen"
-            :disabled="buscandoPorImagen"
-            :title="t.searchByImageBtn"
-            :aria-label="t.searchByImageBtn"
+        <div class="relative">
+          <input 
+            :value="searchQuery"
+            @input="$emit('update:searchQuery', $event.target.value)"
+            @paste="onPegarImagen"
+            type="text" 
+            maxlength="100"
+            :placeholder="t.searchPlaceholder"
             :class="[
-              'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-wider border transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/40 active:scale-95',
-              imagenBusquedaPreview
-                ? 'bg-[#D4AF37] text-black border-[#D4AF37] shadow-[0_0_12px_rgba(212,175,55,0.35)]'
-                : 'bg-white/[0.06] text-neutral-300 border-white/15 hover:border-[#D4AF37]/60 hover:text-[#D4AF37]'
+              'w-full bg-[#141414] border focus:border-[#D4AF37] focus:bg-[#1a1a1a] rounded-full py-3.5 pl-11 pr-28 sm:pr-32 text-white text-xs md:text-sm outline-none transition-all duration-300 font-light placeholder:text-neutral-500 shadow-inner focus:ring-2 focus:ring-[#D4AF37]/20',
+              arrastrandoImagen ? 'border-[#D4AF37] ring-2 ring-[#D4AF37]/40 bg-[#1c1a12]' : 'border-white/15'
             ]"
-          >
-            <span aria-hidden="true">📷</span>
-            <span class="hidden sm:inline">{{ t.searchByImageShort }}</span>
-          </button>
+          />
+          <span class="absolute left-4 top-1/2 -translate-y-1/2 text-neutral-400 text-base pointer-events-none select-none">🔍</span>
+
+          <div class="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1.5">
+            <button 
+              v-if="searchQuery" 
+              type="button"
+              @click="$emit('update:searchQuery', '')"
+              class="text-neutral-400 hover:text-white text-sm p-1.5 transition-colors"
+              title="Limpiar búsqueda"
+              aria-label="Limpiar búsqueda"
+            >
+              ✕
+            </button>
+
+            <button
+              type="button"
+              @click="abrirSelectorImagen"
+              :disabled="buscandoPorImagen"
+              :title="t.searchByImageBtn"
+              :aria-label="t.searchByImageBtn"
+              :class="[
+                'flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-wider border transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/40 active:scale-95',
+                imagenBusquedaPreview
+                  ? 'bg-[#D4AF37] text-black border-[#D4AF37] shadow-[0_0_12px_rgba(212,175,55,0.35)]'
+                  : destacarBuscadorVisual
+                    ? 'bg-[#D4AF37]/20 text-[#D4AF37] border-[#D4AF37] ring-2 ring-[#D4AF37]/60 shadow-[0_0_20px_rgba(212,175,55,0.45)] animate-pulse'
+                    : 'bg-white/[0.06] text-neutral-200 border-white/15 hover:border-[#D4AF37]/60 hover:text-[#D4AF37]'
+              ]"
+            >
+              <span aria-hidden="true">📷</span>
+              <span>{{ t.searchByImageShort }}</span>
+            </button>
+          </div>
         </div>
 
         <input
@@ -62,10 +66,18 @@
           class="hidden"
           @change="onSeleccionarArchivoImagen"
         />
+
+        <p
+          v-if="!imagenBusquedaPreview"
+          class="mt-2 pl-4 text-[11px] leading-snug transition-colors duration-300"
+          :class="destacarBuscadorVisual ? 'text-[#D4AF37] font-medium' : 'text-neutral-400'"
+        >
+          {{ t.visualSearchHint }}
+        </p>
       </div>
 
       <!-- Filtro por Tipo de Obra -->
-      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3 lg:pt-1">
         <span class="text-[10px] uppercase tracking-[0.25em] text-[#D4AF37] font-bold mr-1 select-none">
           {{ t.categoryLabel }}:
         </span>
@@ -429,6 +441,10 @@ const props = defineProps({
   errorImagenBusqueda: {
     type: String,
     default: ''
+  },
+  destacarBuscadorVisual: {
+    type: Boolean,
+    default: false
   },
   t: {
     type: Object,
