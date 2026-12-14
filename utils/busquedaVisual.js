@@ -542,3 +542,117 @@ export const prepararImagenJpegParaApi = async (fuente, { maxDimension = 512, ca
     base64
   }
 }
+
+/**
+ * Descarga y pre-parsea todas las huellas locales no nulas de la tabla `obras` (reutilizable como caché en sesión).
+ */
+export const cargarHuellasLocalesCatalogo = async (supabase, cacheActual = null) => {
+  if (Array.isArray(cacheActual)) {
+    return cacheActual
+  }
+  if (!supabase) return []
+
+  const filas = []
+  let desde = 0
+  const lote = 1000
+
+  while (true) {
+    const { data, error } = await supabase
+      .from('obras')
+      .select('id, huella_visual')
+      .not('huella_visual', 'is', null)
+      .order('id', { ascending: true })
+      .range(desde, desde + lote - 1)
+
+    if (error || !data || data.length === 0) break
+    for (const fila of data) {
+      const huella = parsearHuellaVisual(fila.huella_visual)
+      if (huella) filas.push({ id: fila.id, huella })
+    }
+    if (data.length < lote) break
+    desde += lote
+  }
+
+  return filas
+}
+
+/**
+ * Ejecuta búsqueda visual híbrida (Gemini IA con respaldo local v2) y devuelve resultados ordenados por similitud.
+ */
+export const buscarObrasPorImagenHibrido = async ({
+  file,
+  supabase,
+  cacheHuellas = null,
+  umbralLocal = 0.5,
+  esVigente = () => true,
+  fetcher = null
+}) => {
+  try {
+    const jpeg = await prepararImagenJpegParaApi(file)
+    if (!esVigente()) return { cancelado: true, modo: '', resultados: [], huellasCache: cacheHuellas, sinIndice: false }
+
+    if (jpeg.base64) {
+      const resp = fetcher
+        ? await fetcher('/api/buscar-imagen', { method: 'POST', body: jpeg })
+        : await fetch('/api/buscar-imagen', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(jpeg)
+          }).then((r) => (r.ok ? r.json() : null))
+
+      if (!esVigente()) return { cancelado: true, modo: '', resultados: [], huellasCache: cacheHuellas, sinIndice: false }
+
+      if (resp?.modo === 'ia' && Array.isArray(resp.resultados) && resp.resultados.length > 0) {
+        return {
+          cancelado: false,
+          modo: 'ia',
+          resultados: resp.resultados,
+          huellasCache: cacheHuellas,
+          sinIndice: false
+        }
+      }
+
+      if (resp?.motivo) {
+        console.info('[Búsqueda Visual] Respaldo local activado:', resp.motivo)
+      }
+    }
+  } catch (err) {
+    console.info('[Búsqueda Visual] Endpoint IA no disponible, usando respaldo local:', err)
+  }
+
+  if (!esVigente()) return { cancelado: true, modo: '', resultados: [], huellasCache: cacheHuellas, sinIndice: false }
+
+  const candidatos = await generarCandidatosHuellaDesdeImagen(file)
+  const huellasCatalogo = await cargarHuellasLocalesCatalogo(supabase, cacheHuellas)
+
+  if (!esVigente()) return { cancelado: true, modo: '', resultados: [], huellasCache: huellasCatalogo, sinIndice: false }
+
+  if (!huellasCatalogo || huellasCatalogo.length === 0) {
+    return {
+      cancelado: false,
+      modo: 'local',
+      resultados: [],
+      huellasCache: huellasCatalogo,
+      sinIndice: true
+    }
+  }
+
+  const evaluadas = huellasCatalogo
+    .map((item) => ({
+      id: item.id,
+      score: calcularMejorSimilitudHuellas(candidatos, item.huella)
+    }))
+    .sort((a, b) => b.score - a.score)
+
+  const coincidencias = evaluadas
+    .filter((item) => item.score >= umbralLocal)
+    .slice(0, 12)
+
+  return {
+    cancelado: false,
+    modo: 'local',
+    resultados: coincidencias.length > 0 ? coincidencias : evaluadas.slice(0, 6),
+    huellasCache: huellasCatalogo,
+    sinIndice: false
+  }
+}

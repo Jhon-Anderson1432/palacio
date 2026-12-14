@@ -70,11 +70,8 @@ import GaleriaGrid from '~/components/galeria/GaleriaGrid.vue'
 import GaleriaPaginacion from '~/components/galeria/GaleriaPaginacion.vue'
 import { sanearTextoPlano, validarArchivoImagen } from '~/utils/seguridadInput'
 import {
-  calcularMejorSimilitudHuellas,
-  generarCandidatosHuellaDesdeImagen,
-  generarMiniaturaPreviewDataUrl,
-  parsearHuellaVisual,
-  prepararImagenJpegParaApi
+  buscarObrasPorImagenHibrido,
+  generarMiniaturaPreviewDataUrl
 } from '~/utils/busquedaVisual'
 
 // === 1. SEO AGRESIVO Y FOCALIZADO ===
@@ -399,65 +396,6 @@ const busquedaVisualActiva = computed(() => {
   return Boolean(imagenBusquedaPreview.value) && !buscandoPorImagen.value && resultadosImagen.value.length > 0
 })
 
-const cargarHuellasLocalesUnaVez = async () => {
-  if (Array.isArray(huellasLocalesCache.value)) {
-    return huellasLocalesCache.value
-  }
-
-  const filas = []
-  let desde = 0
-  const lote = 1000
-
-  while (true) {
-    const { data, error } = await supabase
-      .from('obras')
-      .select('id, huella_visual')
-      .not('huella_visual', 'is', null)
-      .order('id', { ascending: true })
-      .range(desde, desde + lote - 1)
-
-    if (error || !data || data.length === 0) break
-    for (const fila of data) {
-      const huella = parsearHuellaVisual(fila.huella_visual)
-      if (huella) filas.push({ id: fila.id, huella })
-    }
-    if (data.length < lote) break
-    desde += lote
-  }
-
-  huellasLocalesCache.value = filas
-  return filas
-}
-
-const ejecutarRespaldoVisualLocal = async (file, token) => {
-  const candidatos = await generarCandidatosHuellaDesdeImagen(file)
-  const huellasCatalogo = await cargarHuellasLocalesUnaVez()
-
-  if (token !== busquedaVisualSeq) return
-
-  if (!huellasCatalogo || huellasCatalogo.length === 0) {
-    resultadosImagen.value = []
-    modoBusquedaImagen.value = 'local'
-    errorImagenBusqueda.value = t.value.visualIndexEmpty
-    return
-  }
-
-  const evaluadas = huellasCatalogo
-    .map((item) => ({
-      id: item.id,
-      score: calcularMejorSimilitudHuellas(candidatos, item.huella)
-    }))
-    .sort((a, b) => b.score - a.score)
-
-  const coincidencias = evaluadas
-    .filter((item) => item.score >= 0.5)
-    .slice(0, 12)
-
-  // Si ninguna supera el umbral principal, devolvemos las 6 más cercanas visualmente
-  resultadosImagen.value = coincidencias.length > 0 ? coincidencias : evaluadas.slice(0, 6)
-  modoBusquedaImagen.value = 'local'
-}
-
 const buscarObraPorImagen = async (file) => {
   if (!import.meta.client || !file) return
 
@@ -477,36 +415,27 @@ const buscarObraPorImagen = async (file) => {
   paginaActual.value = 1
 
   try {
-    let resueltoConIa = false
-
     const promesaMiniatura = generarMiniaturaPreviewDataUrl(file).catch(() => '')
+    const resultado = await buscarObrasPorImagenHibrido({
+      file,
+      supabase,
+      cacheHuellas: huellasLocalesCache.value,
+      esVigente: () => token === busquedaVisualSeq,
+      fetcher: $fetch
+    })
 
-    try {
-      const jpeg = await prepararImagenJpegParaApi(file)
-      if (token !== busquedaVisualSeq) return
+    if (resultado.cancelado || token !== busquedaVisualSeq) return
 
-      if (jpeg.base64) {
-        const resp = await $fetch('/api/buscar-imagen', {
-          method: 'POST',
-          body: jpeg
-        })
-        if (token !== busquedaVisualSeq) return
-
-        if (resp?.modo === 'ia' && Array.isArray(resp.resultados) && resp.resultados.length > 0) {
-          resultadosImagen.value = resp.resultados
-          modoBusquedaImagen.value = 'ia'
-          resueltoConIa = true
-        } else if (resp?.motivo) {
-          console.info('[Búsqueda Visual] Respaldo local activado:', resp.motivo)
-        }
-      }
-    } catch (err) {
-      console.info('[Búsqueda Visual] Endpoint IA no disponible, usando respaldo local:', err)
-      resueltoConIa = false
+    if (Array.isArray(resultado.huellasCache)) {
+      huellasLocalesCache.value = resultado.huellasCache
     }
 
-    if (!resueltoConIa && token === busquedaVisualSeq) {
-      await ejecutarRespaldoVisualLocal(file, token)
+    modoBusquedaImagen.value = resultado.modo
+    if (resultado.sinIndice) {
+      resultadosImagen.value = []
+      errorImagenBusqueda.value = t.value.visualIndexEmpty
+    } else {
+      resultadosImagen.value = resultado.resultados
     }
 
     const miniaturaDataUrl = await promesaMiniatura

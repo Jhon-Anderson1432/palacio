@@ -84,11 +84,15 @@
       <AdminHeader
         :pestañaActiva="pestañaActiva"
         v-model:searchQuery="searchQuery"
+        :buscandoPorImagen="buscandoPorImagenAdmin"
+        :imagenBusquedaPreview="imagenBusquedaPreviewAdmin"
         @toggleMenu="menuAbierto = !menuAbierto"
         @abrirFormObra="inventarioRef?.openForm()"
         @abrirFormGastro="gastroRef?.openGastroForm()"
         @abrirModalQR="seguridadRef?.abrirModalQR()"
         @recargar="ejecutarRecarga"
+        @buscarPorImagen="inventarioRef?.buscarObraPorImagen($event)"
+        @limpiarImagenBusqueda="inventarioRef?.limpiarImagenBusqueda()"
       />
 
       <!-- Vistas dinámicas por pestaña con carga bajo demanda -->
@@ -115,6 +119,8 @@
           v-else-if="pestañaActiva === 'inventario'"
           ref="inventarioRef"
           v-model:searchQuery="searchQuery"
+          @update:buscandoPorImagen="buscandoPorImagenAdmin = $event"
+          @update:imagenBusquedaPreview="imagenBusquedaPreviewAdmin = $event"
         />
 
         <AdminGestionMenu
@@ -154,6 +160,8 @@ const supabase = useSupabaseClient()
 const pestañaActiva = ref('inventario')
 const searchQuery = ref('')
 const menuAbierto = ref(false)
+const buscandoPorImagenAdmin = ref(false)
+const imagenBusquedaPreviewAdmin = ref('')
 
 const rolUsuario = ref('superadmin')
 const localAsignado = ref(null)
@@ -165,6 +173,10 @@ const seguridadRef = ref(null)
 const cajaRef = ref(null)
 
 const cambiarPestaña = (tab) => {
+  if (tab !== 'inventario') {
+    buscandoPorImagenAdmin.value = false
+    imagenBusquedaPreviewAdmin.value = ''
+  }
   pestañaActiva.value = tab
   menuAbierto.value = false
 }
