@@ -11,14 +11,16 @@
 
       <!-- Selector de límite por página y botón recargar -->
       <div class="flex items-center gap-3">
-        <span class="text-[10px] uppercase tracking-widest text-neutral-400 font-semibold select-none">Mostrar:</span>
-        <select :value="limiteObrasPorPagina" @change="cambiarLimiteObras($event.target.value)"
-          class="bg-black border border-white/15 hover:border-[#D4AF37]/50 focus:border-[#D4AF37] text-white text-xs px-3 py-1.5 rounded-xl outline-none cursor-pointer transition-colors"
-          aria-label="Obras por página">
-          <option :value="12">12 obras</option>
-          <option :value="24">24 obras</option>
-          <option :value="48">48 obras</option>
-        </select>
+        <template v-if="!busquedaVisualActiva">
+          <span class="text-[10px] uppercase tracking-widest text-neutral-400 font-semibold select-none">Mostrar:</span>
+          <select :value="limiteObrasPorPagina" @change="cambiarLimiteObras($event.target.value)"
+            class="bg-black border border-white/15 hover:border-[#D4AF37]/50 focus:border-[#D4AF37] text-white text-xs px-3 py-1.5 rounded-xl outline-none cursor-pointer transition-colors"
+            aria-label="Obras por página">
+            <option :value="12">12 obras</option>
+            <option :value="24">24 obras</option>
+            <option :value="48">48 obras</option>
+          </select>
+        </template>
         <button @click="fetchObras(false)"
           class="p-2 bg-white/5 hover:bg-white/10 border border-white/10 hover:border-[#D4AF37]/50 text-neutral-300 hover:text-white rounded-xl text-xs transition-colors"
           title="Actualizar catálogo" aria-label="Actualizar catálogo">
@@ -27,18 +29,71 @@
       </div>
     </header>
 
+    <!-- Estado activo de búsqueda visual por foto -->
+    <div
+      v-if="imagenBusquedaPreview || errorImagenBusqueda"
+      class="mb-8 bg-neutral-900/90 border border-[#D4AF37]/30 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg"
+    >
+      <div v-if="imagenBusquedaPreview" class="flex items-center gap-3.5 min-w-0">
+        <img
+          :src="imagenBusquedaPreview"
+          alt="Foto buscada en inventario"
+          class="w-12 h-12 rounded-xl object-cover border border-[#D4AF37]/50 shadow-md shrink-0"
+        />
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <span v-if="buscandoPorImagen" class="text-xs text-[#D4AF37] font-semibold animate-pulse">
+              Analizando coincidencia visual...
+            </span>
+            <template v-else>
+              <span
+                class="text-[10px] uppercase tracking-widest font-bold px-2.5 py-0.5 rounded-full border"
+                :class="modoBusquedaImagen === 'ia' ? 'bg-[#D4AF37]/15 text-[#D4AF37] border-[#D4AF37]/40' : 'bg-white/10 text-neutral-200 border-white/20'"
+              >
+                {{ modoBusquedaImagen === 'ia' ? 'Coincidencia Visual IA' : 'Coincidencia Visual Estándar' }}
+              </span>
+              <span v-if="!errorImagenBusqueda" class="text-xs text-neutral-300">
+                {{ todasLasObras.length }} obras encontradas
+              </span>
+            </template>
+          </div>
+          <p v-if="errorImagenBusqueda" role="alert" class="text-xs text-amber-300 mt-1">
+            {{ errorImagenBusqueda }}
+          </p>
+        </div>
+      </div>
+
+      <p v-else-if="errorImagenBusqueda" role="alert" class="text-xs text-red-400 font-medium">
+        {{ errorImagenBusqueda }}
+      </p>
+
+      <button
+        v-if="imagenBusquedaPreview || errorImagenBusqueda"
+        type="button"
+        @click="limpiarImagenBusqueda()"
+        class="self-start sm:self-center px-3.5 py-2 rounded-xl bg-white/5 hover:bg-red-500/15 border border-white/15 hover:border-red-500/40 text-[10px] uppercase tracking-widest font-bold text-neutral-300 hover:text-red-300 transition-all shrink-0"
+      >
+        ✕ Quitar foto
+      </button>
+    </div>
+
     <!-- Loader de carga -->
-    <div v-if="cargando"
+    <div v-if="cargando || buscandoPorImagen"
       class="text-center py-20 text-neutral-500 animate-pulse text-xs uppercase tracking-widest flex flex-col items-center justify-center gap-3">
       <div class="animate-spin rounded-full h-8 w-8 border-2 border-[#D4AF37] border-t-transparent"></div>
-      <span>Cargando obras...</span>
+      <span>{{ buscandoPorImagen ? 'Analizando coincidencia visual...' : 'Cargando obras...' }}</span>
     </div>
 
     <!-- Grid de Obras -->
     <div v-else-if="obrasFiltradas.length > 0">
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
         <div v-for="obra in obrasFiltradas" :key="obra.id"
-          class="bg-neutral-900 border border-white/5 rounded-3xl p-4 md:p-5 hover:border-[#D4AF37]/30 transition-all duration-300 relative shadow-lg group">
+          :class="[
+            'rounded-3xl p-4 md:p-5 transition-all duration-300 relative shadow-lg group border',
+            busquedaVisualActiva && obra.ordenVisual === 1
+              ? 'bg-neutral-900 border-[#D4AF37]/80 ring-1 ring-[#D4AF37]/30 shadow-[0_0_30px_rgba(212,175,55,0.18)]'
+              : 'bg-neutral-900 border-white/5 hover:border-[#D4AF37]/30'
+          ]">
           <div class="relative mb-5 overflow-hidden rounded-2xl aspect-square bg-black shadow-inner">
             <NuxtImg v-if="obra.imagen_1" :src="obra.imagen_1"
               class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-in-out"
@@ -51,6 +106,19 @@
             <div
               class="absolute top-3 left-3 bg-white/10 backdrop-blur-md px-3 py-1 rounded-full border border-white/10 text-[8px] text-white font-bold uppercase tracking-widest shadow-sm">
               {{ obra.tipo || 'Pintura' }}</div>
+
+            <!-- Badge coincidencia visual -->
+            <div
+              v-if="busquedaVisualActiva && obra.ordenVisual === 1"
+              class="absolute bottom-3 left-3 z-10 bg-[#D4AF37] text-black px-3 py-1 rounded-full text-[9px] font-bold uppercase tracking-wider shadow-[0_4px_14px_rgba(212,175,55,0.4)] flex items-center gap-1">
+              <span aria-hidden="true">★</span>
+              <span>Mejor coincidencia</span>
+            </div>
+            <div
+              v-else-if="busquedaVisualActiva && obra.ordenVisual > 1"
+              class="absolute bottom-3 left-3 z-10 bg-black/75 backdrop-blur-md px-2.5 py-1 rounded-full border border-white/15 text-[9px] text-neutral-300 font-semibold uppercase tracking-wider">
+              Opción similar
+            </div>
 
             <!-- Badge Contador de Vistas -->
             <div
@@ -80,7 +148,7 @@
       </div>
 
       <!-- CONTROLES DE PAGINACIÓN NUMÉRICA -->
-      <div v-if="totalPaginasObras > 1"
+      <div v-if="!busquedaVisualActiva && totalPaginasObras > 1"
         class="mt-12 pt-6 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4 select-none">
         <span class="text-xs text-neutral-400 font-light">
           Mostrando <strong class="text-white">{{ (paginaActualObras - 1) * limiteObrasPorPagina + 1 }}</strong> -
@@ -133,8 +201,10 @@
     <div v-else class="text-center py-20 bg-neutral-900/50 border border-white/5 rounded-3xl p-8">
       <span class="text-4xl block mb-3 opacity-40">🔍</span>
       <p class="text-white font-serif text-lg mb-1">No se encontraron obras</p>
-      <p class="text-neutral-400 text-xs mb-4">No hay resultados para "{{ searchQuery }}"</p>
-      <button @click="$emit('update:searchQuery', ''); fetchObras(true)"
+      <p class="text-neutral-400 text-xs mb-4">
+        {{ imagenBusquedaPreview ? 'No hay coincidencias visuales disponibles para esta foto' : `No hay resultados para "${searchQuery}"` }}
+      </p>
+      <button @click="limpiarBusquedaCompleta"
         class="px-5 py-2.5 bg-[#D4AF37] text-black font-bold uppercase tracking-widest text-[10px] rounded-full hover:bg-white transition-colors">
         Limpiar Búsqueda
       </button>
@@ -322,7 +392,9 @@
 import imageCompression from 'browser-image-compression'
 import { formatoTitulo } from '~/utils/formatoTexto'
 import {
+  buscarObrasPorImagenHibrido,
   generarHuellaVisualDesdeImagen,
+  generarMiniaturaPreviewDataUrl,
   prepararImagenJpegParaApi
 } from '~/utils/busquedaVisual'
 import {
@@ -339,7 +411,7 @@ const props = defineProps({
   }
 })
 
-const emit = defineEmits(['update:searchQuery'])
+const emit = defineEmits(['update:searchQuery', 'update:buscandoPorImagen', 'update:imagenBusquedaPreview'])
 
 const supabase = useSupabaseClient()
 
@@ -348,6 +420,16 @@ const cargando = ref(true)
 const showForm = ref(false)
 const enviando = ref(false)
 const obraEditandoId = ref(null)
+
+// Estados de búsqueda visual híbrida en inventario administrativo
+const buscandoPorImagen = ref(false)
+const imagenBusquedaPreview = ref('')
+const modoBusquedaImagen = ref('')
+const errorImagenBusqueda = ref('')
+const resultadosImagen = ref([])
+const huellasLocalesCache = ref(null)
+let busquedaVisualSeq = 0
+let ignorarProximoWatchTexto = false
 
 // Estados reactivos de paginación en servidor para Inventario
 const paginaActualObras = ref(1)
@@ -442,17 +524,171 @@ const cambiarLimiteObras = (nuevoLimite) => {
   fetchObras(true)
 }
 
-// Búsqueda reactiva con debounce hacia Supabase
+const SELECT_OBRAS_ADMIN = 'id, titulo, titulo_en, titulo_fr, titulo_ja, autor, precio, tecnica, medidas, medidas_en, medidas_fr, medidas_ja, tipo, imagen_1, imagen_2, imagen_3, visitas, created_at'
+
+const revocarPreviewImagen = () => {
+  if (import.meta.client && imagenBusquedaPreview.value && imagenBusquedaPreview.value.startsWith('blob:')) {
+    URL.revokeObjectURL(imagenBusquedaPreview.value)
+  }
+  imagenBusquedaPreview.value = ''
+}
+
+const sincronizarHeaderVisual = () => {
+  emit('update:buscandoPorImagen', buscandoPorImagen.value)
+  emit('update:imagenBusquedaPreview', imagenBusquedaPreview.value)
+}
+
+const busquedaVisualActiva = computed(() => {
+  return Boolean(imagenBusquedaPreview.value) && !buscandoPorImagen.value && resultadosImagen.value.length > 0
+})
+
+const fetchObrasPorIdsVisuales = async (resultados) => {
+  if (!Array.isArray(resultados) || resultados.length === 0) {
+    todasLasObras.value = []
+    totalObrasCount.value = 0
+    return
+  }
+
+  cargando.value = true
+  try {
+    const mapaOrden = new Map(resultados.map((r, idx) => [String(r.id), { score: r.score, orden: idx + 1 }]))
+    const ids = resultados.map((r) => r.id)
+    const { data, error } = await supabase
+      .from('obras')
+      .select(SELECT_OBRAS_ADMIN)
+      .in('id', ids)
+
+    if (!error && Array.isArray(data)) {
+      const ordenadas = [...data]
+        .sort((a, b) => (mapaOrden.get(String(b.id))?.score || 0) - (mapaOrden.get(String(a.id))?.score || 0))
+        .map((obra, idx) => ({ ...obra, ordenVisual: idx + 1 }))
+      todasLasObras.value = ordenadas
+      totalObrasCount.value = ordenadas.length
+    }
+  } finally {
+    cargando.value = false
+  }
+}
+
+const limpiarImagenBusqueda = ({ recargar = true } = {}) => {
+  busquedaVisualSeq++
+  buscandoPorImagen.value = false
+  revocarPreviewImagen()
+  modoBusquedaImagen.value = ''
+  errorImagenBusqueda.value = ''
+  resultadosImagen.value = []
+  sincronizarHeaderVisual()
+  if (recargar) {
+    fetchObras(true)
+  }
+}
+
+const limpiarBusquedaCompleta = () => {
+  if (props.searchQuery) {
+    ignorarProximoWatchTexto = true
+    emit('update:searchQuery', '')
+  }
+  limpiarImagenBusqueda({ recargar: true })
+}
+
+const buscarObraPorImagen = async (file) => {
+  if (!import.meta.client || !file) return
+
+  const validacion = validarArchivoImagen(file, 15)
+  if (!validacion.valido) {
+    limpiarImagenBusqueda({ recargar: false })
+    errorImagenBusqueda.value = validacion.error
+    todasLasObras.value = []
+    totalObrasCount.value = 0
+    return
+  }
+
+  if (props.searchQuery) {
+    ignorarProximoWatchTexto = true
+    emit('update:searchQuery', '')
+  }
+
+  const token = ++busquedaVisualSeq
+  revocarPreviewImagen()
+  imagenBusquedaPreview.value = URL.createObjectURL(file)
+  buscandoPorImagen.value = true
+  errorImagenBusqueda.value = ''
+  resultadosImagen.value = []
+  sincronizarHeaderVisual()
+
+  try {
+    const promesaMiniatura = generarMiniaturaPreviewDataUrl(file).catch(() => '')
+    const resultado = await buscarObrasPorImagenHibrido({
+      file,
+      supabase,
+      cacheHuellas: huellasLocalesCache.value,
+      esVigente: () => token === busquedaVisualSeq,
+      fetcher: $fetch
+    })
+
+    if (resultado.cancelado || token !== busquedaVisualSeq) return
+
+    if (Array.isArray(resultado.huellasCache)) {
+      huellasLocalesCache.value = resultado.huellasCache
+    }
+
+    modoBusquedaImagen.value = resultado.modo
+    if (resultado.sinIndice) {
+      resultadosImagen.value = []
+      errorImagenBusqueda.value = 'Aún no hay índice visual cargado para comparar obras.'
+      todasLasObras.value = []
+      totalObrasCount.value = 0
+    } else {
+      resultadosImagen.value = resultado.resultados
+      await fetchObrasPorIdsVisuales(resultado.resultados)
+    }
+
+    const miniaturaDataUrl = await promesaMiniatura
+    if (token === busquedaVisualSeq && miniaturaDataUrl) {
+      if (imagenBusquedaPreview.value && imagenBusquedaPreview.value.startsWith('blob:')) {
+        URL.revokeObjectURL(imagenBusquedaPreview.value)
+      }
+      imagenBusquedaPreview.value = miniaturaDataUrl
+      sincronizarHeaderVisual()
+    }
+  } catch {
+    if (token === busquedaVisualSeq) {
+      resultadosImagen.value = []
+      errorImagenBusqueda.value = 'No se pudo procesar esta imagen. Intenta con otro archivo JPG, PNG o WebP.'
+      todasLasObras.value = []
+      totalObrasCount.value = 0
+    }
+  } finally {
+    if (token === busquedaVisualSeq) {
+      buscandoPorImagen.value = false
+      sincronizarHeaderVisual()
+    }
+  }
+}
+
+// Búsqueda reactiva por texto con debounce hacia Supabase
 let debounceBusquedaObras = null
 watch(() => props.searchQuery, () => {
+  if (ignorarProximoWatchTexto) {
+    ignorarProximoWatchTexto = false
+    return
+  }
+  if (imagenBusquedaPreview.value || resultadosImagen.value.length > 0 || errorImagenBusqueda.value) {
+    limpiarImagenBusqueda({ recargar: false })
+  }
   clearTimeout(debounceBusquedaObras)
   debounceBusquedaObras = setTimeout(() => {
     fetchObras(true)
   }, 350)
 })
 
-// Paginación en Servidor: Solo descarga la página solicitada (ej. 24 obras)
+// Paginación en Servidor: Solo descarga la página solicitada (ej. 24 obras) o refresca coincidencias visuales
 const fetchObras = async (resetPagina = false) => {
+  if (!resetPagina && busquedaVisualActiva.value) {
+    await fetchObrasPorIdsVisuales(resultadosImagen.value)
+    return
+  }
+
   if (resetPagina) {
     paginaActualObras.value = 1
   }
@@ -463,7 +699,7 @@ const fetchObras = async (resetPagina = false) => {
 
   let query = supabase
     .from('obras')
-    .select('id, titulo, titulo_en, titulo_fr, titulo_ja, autor, precio, tecnica, medidas, medidas_en, medidas_fr, medidas_ja, tipo, imagen_1, imagen_2, imagen_3, visitas, created_at', { count: 'exact' })
+    .select(SELECT_OBRAS_ADMIN, { count: 'exact' })
     .order('titulo', { ascending: true })
 
   const term = sanearTerminoPostgrest(props.searchQuery, 100)
@@ -606,10 +842,15 @@ const guardarObra = async () => {
     if (obraEditandoId.value) {
       const { error } = await supabase.from('obras').update(payload).eq('id', obraEditandoId.value)
       if (error) throw error
+      if (imgFiles[1]) huellasLocalesCache.value = null
     } else {
       if (!url1) throw new Error("Debes subir al menos la Foto Principal (Foto 1).")
       const { error } = await supabase.from('obras').insert([payload])
       if (error) throw error
+      huellasLocalesCache.value = null
+      if (imagenBusquedaPreview.value || resultadosImagen.value.length > 0) {
+        limpiarImagenBusqueda({ recargar: false })
+      }
     }
 
     alert("¡Obra procesada con éxito!")
@@ -628,6 +869,10 @@ const guardarObra = async () => {
 const deleteObra = async (obra) => {
   if (confirm(`¿Peligro: Eliminar definitivamente la obra "${obra.titulo}"?`)) {
     await supabase.from('obras').delete().eq('id', obra.id)
+    huellasLocalesCache.value = null
+    if (resultadosImagen.value.length > 0) {
+      resultadosImagen.value = resultadosImagen.value.filter((r) => String(r.id) !== String(obra.id))
+    }
     if (todasLasObras.value.length === 1 && paginaActualObras.value > 1) {
       paginaActualObras.value--
     }
@@ -651,11 +896,15 @@ onUnmounted(() => {
   if (handleClickFueraAutor) {
     document.removeEventListener('click', handleClickFueraAutor)
   }
+  clearTimeout(debounceBusquedaObras)
+  revocarPreviewImagen()
 })
 
 defineExpose({
   openForm,
-  fetchObras
+  fetchObras,
+  buscarObraPorImagen,
+  limpiarImagenBusqueda
 })
 </script>
 

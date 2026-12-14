@@ -11,12 +11,58 @@
     </button>
 
     <div v-if="pestañaActiva === 'inventario' || pestañaActiva === 'gastronomia'"
-      class="flex-1 min-w-0 max-w-xl relative group">
-      <input :value="searchQuery" @input="$emit('update:searchQuery', $event.target.value)" type="text"
-        :placeholder="pestañaActiva === 'inventario' ? 'Buscar obra...' : 'Buscar plato...'"
-        class="w-full bg-white/5 border border-white/10 rounded-full py-2 pl-9 pr-3 sm:py-2.5 sm:pl-10 md:py-3 md:pl-12 md:pr-4 text-xs md:text-sm outline-none focus:border-[#D4AF37]/50 focus:bg-white/10 focus:ring-2 focus:ring-[#D4AF37]/20 transition-all duration-300 text-white" />
+      class="flex-1 min-w-0 max-w-xl relative group"
+      @dragover.prevent="pestañaActiva === 'inventario' && (arrastrandoImagen = true)"
+      @dragleave.prevent="arrastrandoImagen = false"
+      @drop.prevent="onSoltarImagen">
+      <input :value="searchQuery" @input="$emit('update:searchQuery', $event.target.value)" @paste="onPegarImagen" type="text"
+        :placeholder="pestañaActiva === 'inventario' ? 'Buscar obra o subir foto...' : 'Buscar plato...'"
+        :class="[
+          'w-full bg-white/5 border rounded-full py-2 pl-9 sm:py-2.5 sm:pl-10 md:py-3 md:pl-12 text-xs md:text-sm outline-none focus:border-[#D4AF37]/50 focus:bg-white/10 focus:ring-2 focus:ring-[#D4AF37]/20 transition-all duration-300 text-white',
+          pestañaActiva === 'inventario' ? 'pr-20 sm:pr-28' : 'pr-3 md:pr-4',
+          arrastrandoImagen ? 'border-[#D4AF37] ring-2 ring-[#D4AF37]/40 bg-[#1c1a12]' : 'border-white/10'
+        ]" />
       <span
-        class="absolute left-3 top-2.5 sm:left-4 sm:top-3 md:left-5 md:top-3.5 text-neutral-500 group-focus-within:text-[#D4AF37] transition-colors text-xs sm:text-sm">🔍</span>
+        class="absolute left-3 top-1/2 -translate-y-1/2 sm:left-4 md:left-5 text-neutral-500 group-focus-within:text-[#D4AF37] transition-colors text-xs sm:text-sm pointer-events-none select-none">🔍</span>
+
+      <div v-if="pestañaActiva === 'inventario'" class="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
+        <button
+          v-if="searchQuery"
+          type="button"
+          @click="$emit('update:searchQuery', '')"
+          class="text-neutral-400 hover:text-white text-xs p-1 transition-colors"
+          title="Limpiar búsqueda"
+          aria-label="Limpiar búsqueda"
+        >
+          ✕
+        </button>
+
+        <button
+          type="button"
+          @click="abrirSelectorImagen"
+          :disabled="buscandoPorImagen"
+          title="Buscar obra por foto o imagen"
+          aria-label="Buscar obra por foto o imagen"
+          :class="[
+            'flex items-center gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full text-[10px] font-bold uppercase tracking-wider border transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/40 active:scale-95',
+            imagenBusquedaPreview
+              ? 'bg-[#D4AF37] text-black border-[#D4AF37] shadow-[0_0_12px_rgba(212,175,55,0.35)]'
+              : 'bg-white/[0.06] text-neutral-200 border-white/15 hover:border-[#D4AF37]/60 hover:text-[#D4AF37]'
+          ]"
+        >
+          <span aria-hidden="true">📷</span>
+          <span class="hidden sm:inline">Foto</span>
+        </button>
+      </div>
+
+      <input
+        v-if="pestañaActiva === 'inventario'"
+        ref="inputImagenRef"
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        class="hidden"
+        @change="onSeleccionarArchivoImagen"
+      />
     </div>
     <div v-else class="flex-1 min-w-0">
       <h2 class="text-base sm:text-lg md:text-xl font-serif text-white truncate drop-shadow-md">
@@ -50,7 +96,7 @@
 </template>
 
 <script setup>
-defineProps({
+const props = defineProps({
   pestañaActiva: {
     type: String,
     required: true
@@ -58,8 +104,61 @@ defineProps({
   searchQuery: {
     type: String,
     default: ''
+  },
+  buscandoPorImagen: {
+    type: Boolean,
+    default: false
+  },
+  imagenBusquedaPreview: {
+    type: String,
+    default: ''
   }
 })
 
-defineEmits(['toggleMenu', 'update:searchQuery', 'abrirFormObra', 'abrirFormGastro', 'abrirModalQR', 'recargar'])
+const emit = defineEmits([
+  'toggleMenu',
+  'update:searchQuery',
+  'abrirFormObra',
+  'abrirFormGastro',
+  'abrirModalQR',
+  'recargar',
+  'buscarPorImagen',
+  'limpiarImagenBusqueda'
+])
+
+const inputImagenRef = ref(null)
+const arrastrandoImagen = ref(false)
+
+const abrirSelectorImagen = () => {
+  inputImagenRef.value?.click()
+}
+
+const onSeleccionarArchivoImagen = (e) => {
+  const file = e.target.files?.[0]
+  e.target.value = ''
+  if (file) emit('buscarPorImagen', file)
+}
+
+const onSoltarImagen = (e) => {
+  arrastrandoImagen.value = false
+  if (props.pestañaActiva !== 'inventario') return
+  const file = e.dataTransfer?.files?.[0]
+  if (file) emit('buscarPorImagen', file)
+}
+
+const onPegarImagen = (e) => {
+  if (props.pestañaActiva !== 'inventario') return
+  const items = e.clipboardData?.items
+  if (!items) return
+  for (const item of items) {
+    if (item.type.startsWith('image/')) {
+      const file = item.getAsFile()
+      if (file) {
+        e.preventDefault()
+        emit('buscarPorImagen', file)
+        break
+      }
+    }
+  }
+}
 </script>
