@@ -172,24 +172,46 @@ const props = defineProps({
 
 const supabase = useSupabaseClient()
 
+const SELECT_ORDENES_CAJA = `
+  id, local, mesa, estado, total, created_at,
+  perfiles ( nombre ),
+  pos_orden_items (
+    id, cantidad, precio_unitario, notas,
+    menu_gastronomia (nombre, codigo_pos, categoria, subcategoria)
+  )
+`
+
 const ordenesCaja = ref([])
 const cargandoCaja = ref(false)
 const estadoCaja = ref('pendiente')
 let subscripcionPos = null
+let timerRecargaCaja = null
+let timerReconexionCaja = null
+const timersImpresion = new Set()
 const ordenesImpresas = new Set()
+
+const integrarOrdenEnCaja = (orden) => {
+  if (!orden?.id) return
+  const idx = ordenesCaja.value.findIndex((o) => o.id === orden.id)
+  if (idx >= 0) {
+    ordenesCaja.value[idx] = orden
+  } else {
+    ordenesCaja.value = [orden, ...ordenesCaja.value].slice(0, 200)
+  }
+}
+
+const programarRecargaCaja = (delayMs = 350) => {
+  clearTimeout(timerRecargaCaja)
+  timerRecargaCaja = setTimeout(() => {
+    fetchOrdenesCaja(false)
+  }, delayMs)
+}
 
 const fetchOrdenesCaja = async (mostrarLoader = true) => {
   if (mostrarLoader) cargandoCaja.value = true
   let query = supabase
     .from('pos_ordenes')
-    .select(`
-      *,
-      perfiles ( nombre ),
-      pos_orden_items (
-        id, cantidad, precio_unitario, notas,
-        menu_gastronomia (nombre, codigo_pos, categoria, subcategoria)
-      )
-    `)
+    .select(SELECT_ORDENES_CAJA)
     .order('created_at', { ascending: false })
     .limit(200)
 
@@ -341,33 +363,48 @@ const inicializarRealtime = () => {
       if (payload.eventType === 'INSERT') {
         if (ordenesImpresas.has(payload.new.id)) return;
         ordenesImpresas.add(payload.new.id);
+        if (ordenesImpresas.size > 500) {
+          const primero = ordenesImpresas.values().next().value
+          ordenesImpresas.delete(primero)
+        }
+
+        const programarIntento = (fn, ms) => {
+          const t = setTimeout(() => {
+            timersImpresion.delete(t)
+            fn()
+          }, ms)
+          timersImpresion.add(t)
+        }
 
         const intentarImprimir = async (intento = 1) => {
           const { data: ordenEspecifica } = await supabase
             .from('pos_ordenes')
-            .select(`*, perfiles ( nombre ), pos_orden_items ( id, cantidad, precio_unitario, notas, menu_gastronomia (nombre, codigo_pos, categoria, subcategoria) )`)
+            .select(SELECT_ORDENES_CAJA)
             .eq('id', payload.new.id)
             .single();
 
           if (ordenEspecifica && ordenEspecifica.pos_orden_items && ordenEspecifica.pos_orden_items.length > 0) {
             imprimirTicket(ordenEspecifica, 'comanda');
-            fetchOrdenesCaja(false);
+            integrarOrdenEnCaja(ordenEspecifica);
           } else if (intento <= 4) {
-            setTimeout(() => intentarImprimir(intento + 1), 1000);
+            programarIntento(() => intentarImprimir(intento + 1), 1000);
           } else {
-            fetchOrdenesCaja(false);
+            programarRecargaCaja(150);
           }
         };
-        setTimeout(() => intentarImprimir(1), 1000);
+        programarIntento(() => intentarImprimir(1), 1000);
 
+      } else if (payload.eventType === 'DELETE' && payload.old?.id) {
+        ordenesCaja.value = ordenesCaja.value.filter((o) => o.id !== payload.old.id)
       } else {
-        setTimeout(() => { fetchOrdenesCaja(false); }, 1000);
+        programarRecargaCaja(450);
       }
     })
     .subscribe((status) => {
       if (status === 'CLOSED' || status === 'CHANNEL_ERROR') {
         subscripcionPos = null;
-        setTimeout(() => inicializarRealtime(), 3000);
+        clearTimeout(timerReconexionCaja)
+        timerReconexionCaja = setTimeout(() => inicializarRealtime(), 3000);
       }
     });
 }
@@ -541,6 +578,10 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
+  clearTimeout(timerRecargaCaja)
+  clearTimeout(timerReconexionCaja)
+  for (const t of timersImpresion) clearTimeout(t)
+  timersImpresion.clear()
   if (subscripcionPos) {
     supabase.removeChannel(subscripcionPos)
     subscripcionPos = null

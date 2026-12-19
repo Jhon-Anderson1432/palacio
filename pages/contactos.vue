@@ -347,7 +347,7 @@ useHead({
           "streetAddress": "Carrera 52 # 48-45",
           "addressLocality": "Medellín",
           "addressRegion": "Antioquia",
-          "postalCode": "050010",
+          "postalCode": "050015",
           "addressCountry": "CO"
         },
         "geo": {

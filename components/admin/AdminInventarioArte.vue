@@ -455,6 +455,7 @@ const cargarAutores = async () => {
     const { data, error } = await supabase
       .from('obras')
       .select('autor')
+      .not('autor', 'is', null)
     if (!error && data) {
       const unicos = [...new Set(data.map(o => (o.autor || '').trim()).filter(Boolean))]
       unicos.sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }))
@@ -524,7 +525,7 @@ const cambiarLimiteObras = (nuevoLimite) => {
   fetchObras(true)
 }
 
-const SELECT_OBRAS_ADMIN = 'id, titulo, titulo_en, titulo_fr, titulo_ja, autor, precio, tecnica, medidas, medidas_en, medidas_fr, medidas_ja, tipo, imagen_1, imagen_2, imagen_3, visitas, created_at'
+const SELECT_OBRAS_ADMIN = 'id, titulo, titulo_en, autor, precio, tecnica, medidas, medidas_en, tipo, imagen_1, imagen_2, imagen_3, visitas, created_at'
 
 const revocarPreviewImagen = () => {
   if (import.meta.client && imagenBusquedaPreview.value && imagenBusquedaPreview.value.startsWith('blob:')) {

@@ -212,7 +212,11 @@ const qrEditandoId = ref(null)
 const formQR = ref({ piso: '', nombre: '', es_punto_final: false })
 
 const fetchPuntosControl = async () => {
-  const { data, error } = await supabase.from('puntos_control').select('*').order('created_at', { ascending: false }).limit(10000)
+  const { data, error } = await supabase
+    .from('puntos_control')
+    .select('id, piso, nombre, codigo_qr, es_punto_final, created_at')
+    .order('created_at', { ascending: false })
+    .limit(1000)
   if (!error) puntosDeControl.value = data || []
 }
 
@@ -236,6 +240,7 @@ const fetchSeguridad = async (mostrarLoader = true) => {
     .gte('hora_registro', inicioDia)
     .lte('hora_registro', finDia)
     .order('hora_registro', { ascending: false })
+    .limit(1000)
 
   if (!error && data) {
     registrosSeguridad.value = data

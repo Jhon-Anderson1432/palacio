@@ -75,6 +75,21 @@ export const validarLocalPermitido = (local) => {
 }
 
 /**
+ * Extrae slugs individuales válidos desde valores separados por coma (ej: "chao-cafe,sky-bar").
+ */
+export const extraerLocalesGastronomiaValidos = (valorLocal) => {
+  if (typeof valorLocal !== 'string') return []
+  const unicos = []
+  for (const fragmento of valorLocal.split(',')) {
+    const valido = validarLocalPermitido(fragmento)
+    if (valido && !unicos.includes(valido)) {
+      unicos.push(valido)
+    }
+  }
+  return unicos
+}
+
+/**
  * Valida MIME real y peso máximo de una imagen antes de comprimirla o subirla a Storage.
  */
 export const validarArchivoImagen = (file, maxMb = 15) => {

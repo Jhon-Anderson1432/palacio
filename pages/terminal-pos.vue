@@ -324,25 +324,28 @@ const enviarOrden = async () => {
         await supabase.from('pos_orden_items').delete().in('id', idsToDelete)
       }
 
-      for (const item of itemsExistentes) {
-        if (item.cantidad !== item.original_cantidad || item.notas !== item.original_notas) {
-          await supabase.from('pos_orden_items').update({
+      const actualizacionesItems = itemsExistentes
+        .filter((item) => item.cantidad !== item.original_cantidad || item.notas !== item.original_notas)
+        .map((item) =>
+          supabase.from('pos_orden_items').update({
             cantidad: validarCantidadItem(item.cantidad),
             notas: sanearNotaItem(item.notas)
           }).eq('id', item.id_db)
-        }
+        )
+      if (actualizacionesItems.length > 0) {
+        await Promise.all(actualizacionesItems)
       }
 
-      for (const ordId of ordenActualId.value) {
-         const itemsDeEstaOrden = itemsExistentes.filter(i => i.orden_id_db === ordId)
-         const sum = itemsDeEstaOrden.reduce((acc, curr) => acc + (curr.producto.precio * validarCantidadItem(curr.cantidad)), 0)
-         
-         if (itemsDeEstaOrden.length === 0) {
-            await supabase.from('pos_ordenes').delete().eq('id', ordId)
-         } else {
-            await supabase.from('pos_ordenes').update({ total: sum, subtotal: sum }).eq('id', ordId)
-         }
-      }
+      await Promise.all(
+        ordenActualId.value.map((ordId) => {
+          const itemsDeEstaOrden = itemsExistentes.filter(i => i.orden_id_db === ordId)
+          const sum = itemsDeEstaOrden.reduce((acc, curr) => acc + ((curr.producto?.precio || 0) * validarCantidadItem(curr.cantidad)), 0)
+          if (itemsDeEstaOrden.length === 0) {
+            return supabase.from('pos_ordenes').delete().eq('id', ordId)
+          }
+          return supabase.from('pos_ordenes').update({ total: sum, subtotal: sum }).eq('id', ordId)
+        })
+      )
 
       if (itemsNuevos.length > 0) {
         const totalNuevos = itemsNuevos.reduce((acc, curr) => acc + (curr.producto.precio * validarCantidadItem(curr.cantidad)), 0)
@@ -350,7 +353,7 @@ const enviarOrden = async () => {
         const { data: nuevaOrden, error: insertError } = await supabase
           .from('pos_ordenes')
           .insert([{ local: localValido, mesera_id: meseraId.value, mesa: mesaLimpia, estado: 'pendiente', subtotal: totalNuevos, total: totalNuevos }])
-          .select().single()
+          .select('id').single()
 
         if (insertError) throw insertError
         const itemsParaInsertar = itemsNuevos.map(item => ({
@@ -360,7 +363,8 @@ const enviarOrden = async () => {
           precio_unitario: item.producto.precio,
           notas: sanearNotaItem(item.notas)
         }))
-        await supabase.from('pos_orden_items').insert(itemsParaInsertar)
+        const { error: itemsErr } = await supabase.from('pos_orden_items').insert(itemsParaInsertar)
+        if (itemsErr) throw itemsErr
       }
       if(import.meta.client) alert(`✅ ¡Mesa ${mesaLimpia} actualizada exitosamente!`)
 
@@ -368,7 +372,7 @@ const enviarOrden = async () => {
       const { data: nuevaOrden, error: insertError } = await supabase
         .from('pos_ordenes')
         .insert([{ local: localValido, mesera_id: meseraId.value, mesa: mesaLimpia, estado: 'pendiente', subtotal: totalCarrito.value, total: totalCarrito.value }])
-        .select().single()
+        .select('id').single()
 
       if (insertError) throw insertError
       

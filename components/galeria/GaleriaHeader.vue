@@ -13,6 +13,8 @@
       <NuxtImg 
         src="/logon.png" 
         alt="Logotipo Galería de Arte Palacio Nacional Medellín" 
+        width="500"
+        height="500"
         class="w-36 md:w-44 object-contain opacity-90 drop-shadow-[0_0_20px_rgba(212,175,55,0.15)]" 
         preload
       />

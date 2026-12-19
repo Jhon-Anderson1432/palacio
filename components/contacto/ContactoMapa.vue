@@ -13,7 +13,7 @@
         <iframe
           :title="t.mapTitle"
           :src="urlMapaEmbebido"
-          class="w-full h-full grayscale opacity-75 group-hover:grayscale-0 group-hover:opacity-100 transition-all duration-700 ease-in-out"
+          class="w-full h-full md:grayscale opacity-95 md:opacity-75 md:group-hover:grayscale-0 md:group-hover:opacity-100 transition-all duration-700 ease-in-out"
           style="border:0;"
           allowfullscreen=""
           loading="lazy"

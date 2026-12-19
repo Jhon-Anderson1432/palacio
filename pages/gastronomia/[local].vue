@@ -17,8 +17,9 @@
             </svg>
           </NuxtLink>
 
-          <div class="relative z-50">
+          <div ref="langMenuInicialRef" class="relative z-50">
             <button 
+              type="button"
               @click="toggleDropdown"
               class="flex items-center gap-2 p-2.5 px-3 md:px-4 text-white/70 hover:text-white transition-all duration-300 bg-white/5 border border-white/10 hover:border-[#D4AF37]/40 rounded-full focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/40"
               :aria-expanded="dropdownOpen"
@@ -51,6 +52,8 @@
             <NuxtImg 
               :src="configLocal.logo" 
               :alt="`Logo oficial de ${configLocal.titulo} - Palacio Nacional Medellín`" 
+              width="500"
+              height="500"
               class="w-full h-auto object-contain drop-shadow-[0_0_25px_rgba(212,175,55,0.3)] mb-4" 
               preload
             />
@@ -90,15 +93,43 @@
     <div v-if="mostrarMenu" class="pb-24 animate-fade-in bg-[#0a0a0a] min-h-screen flex flex-col">
       
       <header class="sticky top-0 z-50 bg-[#0a0a0a]/90 backdrop-blur-2xl border-b border-white/10 pt-6 pb-2 px-4 flex flex-col gap-4 shadow-xl">
-        <div class="flex justify-between items-center max-w-6xl mx-auto w-full">
-          <button @click="mostrarMenu = false" class="text-white/70 hover:text-[#D4AF37] flex items-center gap-1 text-[10px] md:text-xs uppercase tracking-widest font-bold transition-colors focus:outline-none group">
+        <div class="flex justify-between items-center max-w-6xl mx-auto w-full gap-2">
+          <button @click="cerrarCarta" class="text-white/70 hover:text-[#D4AF37] flex items-center gap-1 text-[10px] md:text-xs uppercase tracking-widest font-bold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]/40 rounded-lg px-1 py-1 group shrink-0">
             <svg class="w-5 h-5 transform group-hover:-translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
             </svg>
             {{ t.btnVolver }}
           </button>
-          <span class="text-[#D4AF37] font-serif tracking-[0.2em] uppercase text-sm md:text-lg pr-4 md:pr-8 select-none drop-shadow-md truncate">{{ configLocal.titulo }}</span>
-          <div></div> 
+          <span class="text-[#D4AF37] font-serif tracking-[0.2em] uppercase text-sm md:text-lg select-none drop-shadow-md truncate text-center">{{ configLocal.titulo }}</span>
+          <div ref="langMenuCartaRef" class="relative z-50 shrink-0">
+            <button
+              type="button"
+              @click="toggleDropdown"
+              class="flex items-center gap-1.5 py-1.5 px-2.5 md:px-3 text-white/70 hover:text-white transition-all duration-300 bg-white/5 border border-white/10 hover:border-[#D4AF37]/40 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]/40"
+              :aria-expanded="dropdownOpen"
+              aria-haspopup="true"
+            >
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+              </svg>
+              <span class="text-[10px] md:text-xs font-bold tracking-wider uppercase select-none">{{ idiomaGlobal }}</span>
+            </button>
+
+            <transition name="fade-down">
+              <div v-if="dropdownOpen" class="absolute right-0 top-full mt-2 w-32 bg-[#0a0a0a]/95 backdrop-blur-2xl border border-[#D4AF37]/20 rounded-xl shadow-[0_15px_50px_rgba(0,0,0,0.9)] overflow-hidden py-1 z-50">
+                <button
+                  v-for="lang in idiomas"
+                  :key="lang.code"
+                  type="button"
+                  @click="seleccionarIdioma(lang.code)"
+                  class="w-full text-left px-4 py-2.5 text-[10px] transition-colors duration-300 border-b border-white/5 last:border-none uppercase tracking-widest font-bold focus:outline-none"
+                  :class="idiomaGlobal === lang.code ? 'bg-[#D4AF37]/15 text-[#D4AF37]' : 'text-neutral-300 hover:bg-[#D4AF37]/10 hover:text-[#D4AF37]'"
+                >
+                  {{ lang.label }}
+                </button>
+              </div>
+            </transition>
+          </div>
         </div>
 
         <nav class="flex overflow-x-auto gap-3 hide-scrollbar pb-2 max-w-6xl mx-auto w-full px-2" aria-label="Categorías de la carta">
@@ -137,11 +168,11 @@
         </h1>
 
         <div v-if="cargando" class="text-center py-16 text-[#D4AF37] uppercase tracking-widest text-xs md:text-sm animate-pulse font-bold">
-          Cargando carta...
+          {{ t.loadingMenu }}
         </div>
         
-        <div v-else-if="menuData.length === 0" class="text-center py-20 text-neutral-500 uppercase tracking-widest text-xs md:text-sm border border-dashed border-white/10 rounded-3xl bg-white/[0.02]">
-          Próximamente...
+        <div v-else-if="menuData.length === 0" class="text-center py-20 text-neutral-400 uppercase tracking-widest text-xs md:text-sm border border-dashed border-white/10 rounded-3xl bg-white/[0.02]">
+          {{ t.emptyMenu }}
         </div>
 
         <div v-else>
@@ -172,7 +203,7 @@
                           </div>
                         </div>
                         <span class="text-[#D4AF37] font-sans font-semibold tracking-wide whitespace-nowrap text-lg md:text-xl shrink-0">
-                          ${{ formatPrecio(item.precio) }}
+                          ${{ formatPrecio(item.precio) }}<span class="text-[10px] text-neutral-400 font-normal uppercase tracking-wider ml-1">COP</span>
                         </span>
                       </div>
                       <p v-if="obtenerTraduccion(item, 'descripcion')" class="text-neutral-400 text-xs md:text-sm font-light leading-relaxed mt-4 whitespace-pre-wrap font-sans">
@@ -196,7 +227,7 @@
                       </div>
                     </div>
                     <span class="text-[#D4AF37] font-sans font-semibold tracking-wide whitespace-nowrap text-lg md:text-xl shrink-0">
-                      ${{ formatPrecio(item.precio) }}
+                      ${{ formatPrecio(item.precio) }}<span class="text-[10px] text-neutral-400 font-normal uppercase tracking-wider ml-1">COP</span>
                     </span>
                   </div>
                   <p v-if="obtenerTraduccion(item, 'descripcion')" class="text-neutral-400 text-xs md:text-sm font-light leading-relaxed mt-4 whitespace-pre-wrap font-sans">
@@ -228,7 +259,7 @@
                         </div>
                       </div>
                       <span class="text-[#D4AF37] font-sans font-semibold tracking-wide whitespace-nowrap text-lg md:text-xl shrink-0">
-                        ${{ formatPrecio(item.precio) }}
+                        ${{ formatPrecio(item.precio) }}<span class="text-[10px] text-neutral-400 font-normal uppercase tracking-wider ml-1">COP</span>
                       </span>
                     </div>
                     <p v-if="obtenerTraduccion(item, 'descripcion')" class="text-neutral-400 text-xs md:text-sm font-light leading-relaxed mt-4 whitespace-pre-wrap font-sans">
@@ -252,7 +283,7 @@
                     </div>
                   </div>
                   <span class="text-[#D4AF37] font-sans font-semibold tracking-wide whitespace-nowrap text-lg md:text-xl shrink-0">
-                    ${{ formatPrecio(item.precio) }}
+                    ${{ formatPrecio(item.precio) }}<span class="text-[10px] text-neutral-400 font-normal uppercase tracking-wider ml-1">COP</span>
                   </span>
                 </div>
                 <p v-if="obtenerTraduccion(item, 'descripcion')" class="text-neutral-400 text-xs md:text-sm font-light leading-relaxed mt-4 whitespace-pre-wrap font-sans">
@@ -282,7 +313,7 @@ const supabase = useSupabaseClient()
 const route = useRoute()
 
 // ESTADO GLOBAL SSR NUXT 3
-const idiomaGlobal = useState('idiomaGlobal', () => 'es')
+const idiomaGlobal = useIdiomaGlobal()
 
 // =====================================
 // CONSTANTES DE RENDIMIENTO Y LÓGICA
@@ -303,17 +334,17 @@ const IDIOMAS_DISPONIBLES = [
 ]
 
 const TRADUCCIONES_UI = {
-  es: { btnMenu: 'Menú', btnReservas: 'Reservas', btnOpinion: 'Danos tu opinión', btnUbicacion: 'Encuéntranos', btnVolver: 'Volver', tabTodo: 'Todo' },
-  en: { btnMenu: 'Menu', btnReservas: 'Reservations', btnOpinion: 'Give us feedback', btnUbicacion: 'Find us', btnVolver: 'Back', tabTodo: 'All' },
-  fr: { btnMenu: 'Menu', btnReservas: 'Réservations', btnOpinion: 'Donnez votre avis', btnUbicacion: 'Nous trouver', btnVolver: 'Retour', tabTodo: 'Tout' },
-  ja: { btnMenu: 'メニュー', btnReservas: '予約', btnOpinion: 'フィードバック', btnUbicacion: 'アクセス', btnVolver: '戻る', tabTodo: 'すべて' }
+  es: { btnMenu: 'Menú', btnReservas: 'Reservas', btnOpinion: 'Danos tu opinión', btnUbicacion: 'Encuéntranos', btnVolver: 'Volver', tabTodo: 'Todo', loadingMenu: 'Cargando carta...', emptyMenu: 'Próximamente...' },
+  en: { btnMenu: 'Menu', btnReservas: 'Reservations', btnOpinion: 'Give us feedback', btnUbicacion: 'Find us', btnVolver: 'Back', tabTodo: 'All', loadingMenu: 'Loading menu...', emptyMenu: 'Coming soon...' },
+  fr: { btnMenu: 'Menu', btnReservas: 'Réservations', btnOpinion: 'Donnez votre avis', btnUbicacion: 'Nous trouver', btnVolver: 'Retour', tabTodo: 'Tout', loadingMenu: 'Chargement du menu...', emptyMenu: 'Bientôt disponible...' },
+  ja: { btnMenu: 'メニュー', btnReservas: '予約', btnOpinion: 'フィードバック', btnUbicacion: 'アクセス', btnVolver: '戻る', tabTodo: 'すべて', loadingMenu: 'メニューを読み込み中...', emptyMenu: '近日公開...' }
 }
 
 const DICT_CATEGORIAS = {
   es: { 'entraditas': 'Entradas', 'restaurante': 'Restaurante', 'licores': 'Licores', 'bebidas': 'Bebidas', 'postres': 'Postres', 'comida': 'Comidas', 'comida_dulce': 'Postres y Dulces', 'bebidas_refrescantes': 'Bebidas Refrescantes', 'bebidas_calientes': 'Bebidas Calientes', 'cervezas': 'Cervezas', 'tragos': 'Tragos', 'cocteles': 'Cócteles', 'botellas': 'Botellas' },
   en: { 'entraditas': 'Starters', 'restaurante': 'Restaurant', 'licores': 'Liquors', 'bebidas': 'Drinks', 'postres': 'Desserts', 'comida': 'Food', 'comida_dulce': 'Desserts & Sweets', 'bebidas_refrescantes': 'Refreshing Drinks', 'bebidas_calientes': 'Hot Drinks', 'cervezas': 'Beers', 'tragos': 'Shots', 'cocteles': 'Cocktails', 'botellas': 'Bottles' },
   fr: { 'entraditas': 'Entrées', 'restaurante': 'Restaurant', 'licores': 'Liqueurs', 'bebidas': 'Boissons', 'postres': 'Desserts', 'comida': 'Repas', 'comida_dulce': 'Desserts et Douceurs', 'bebidas_refrescantes': 'Boissons Rafraîchissantes', 'bebidas_calientes': 'Boissons Chaudes', 'cervezas': 'Bières', 'tragos': 'Shots', 'cocteles': 'Cocktails', 'botellas': 'Bouteilles' },
-  ja: { 'entraditas': '前菜', 'restaurante': 'レストラン', 'licores': 'お酒', 'bebidas': '飲み物', 'postres': 'デザート', 'comida': '食事', 'comida_dulce': 'デザートとスイーツ', 'bebidas_refrescantes': '冷たい飲み物', 'bebidas_calientes': '温かい読み物', 'cervezas': 'ビール', 'tragos': 'ショット', 'cocteles': 'カクテル', 'botellas': 'ボトル' }
+  ja: { 'entraditas': '前菜', 'restaurante': 'レストラン', 'licores': 'お酒', 'bebidas': '飲み物', 'postres': 'デザート', 'comida': '食事', 'comida_dulce': 'デザートとスイーツ', 'bebidas_refrescantes': '冷たい飲み物', 'bebidas_calientes': '温かい飲み物', 'cervezas': 'ビール', 'tragos': 'ショット', 'cocteles': 'カクテル', 'botellas': 'ボトル' }
 }
 
 const DICT_SUBCATEGORIAS = {
@@ -329,8 +360,18 @@ const menuData = ref([])
 const categoriasBase = ref([])
 const categoriaActiva = ref('todo')
 const dropdownOpen = ref(false)
+const langMenuInicialRef = ref(null)
+const langMenuCartaRef = ref(null)
 
 const localActual = computed(() => validarLocalPermitido(route.params.local || 'chao-cafe'))
+
+if (!localActual.value) {
+  throw createError({
+    statusCode: 404,
+    statusMessage: 'Local gastronómico no encontrado',
+    fatal: true
+  })
+}
 
 // Rutas dinámicas de imágenes y configuración
 const configLocal = computed(() => {
@@ -355,6 +396,7 @@ const { data: fetchedMenu, pending: isPending } = await useAsyncData(
       .from('menu_gastronomia')
       .select('id, nombre, nombre_en, nombre_fr, nombre_ja, descripcion, descripcion_en, descripcion_fr, descripcion_ja, precio, etiqueta, categoria, subcategoria, local')
       .ilike('local', `%${localActual.value}%`)
+      .eq('disponible', true)
       .order('nombre', { ascending: true })
       
     if (error) {
@@ -445,13 +487,21 @@ useSeoMeta({
   // Open Graph (WhatsApp, Facebook)
   ogTitle: () => `🍽️ Menú de ${configLocal.value.titulo} | Palacio Nacional Medellín`,
   ogDescription: () => `¿Buscando la mejor oferta gastronómica en Medellín? Conoce la carta de ${configLocal.value.titulo} y haz tu reserva. ¡Descúbrela aquí!`,
+  ogUrl: () => `https://palacionacionalmedellin.com/gastronomia/${localActual.value || 'chao-cafe'}`,
   ogImage: () => `https://palacionacionalmedellin.com${configLocal.value.logo}`,
-  
+
   twitterCard: 'summary_large_image',
+  twitterTitle: () => `${configLocal.value.titulo} | Menú y Reservas | Palacio Nacional Medellín`,
+  twitterDescription: () => defaultDesc.value,
 })
 
 useHead(() => ({
-  link: [{ rel: 'canonical', href: `https://palacionacionalmedellin.com/gastronomia/${localActual.value}` }],
+  link: [{
+    rel: 'canonical',
+    href: localActual.value
+      ? `https://palacionacionalmedellin.com/gastronomia/${localActual.value}`
+      : 'https://palacionacionalmedellin.com/homegastro'
+  }],
   script: [{ type: 'application/ld+json', innerHTML: JSON.stringify(seoSchemaBase.value) }]
 }))
 
@@ -541,6 +591,30 @@ const traducirSubcategoria = (subcat) => {
 // =====================================
 const toggleDropdown = () => { dropdownOpen.value = !dropdownOpen.value }
 const seleccionarIdioma = (codigo) => { idiomaGlobal.value = codigo; dropdownOpen.value = false }
+const cerrarCarta = () => { mostrarMenu.value = false; dropdownOpen.value = false }
+
+onMounted(() => {
+  if (!import.meta.client) return
+  const manejarClickFuera = (e) => {
+    if (!dropdownOpen.value) return
+    const enInicial = langMenuInicialRef.value?.contains(e.target)
+    const enCarta = langMenuCartaRef.value?.contains(e.target)
+    if (!enInicial && !enCarta) {
+      dropdownOpen.value = false
+    }
+  }
+  const manejarEscape = (e) => {
+    if (e.key === 'Escape' && dropdownOpen.value) {
+      dropdownOpen.value = false
+    }
+  }
+  document.addEventListener('click', manejarClickFuera)
+  document.addEventListener('keydown', manejarEscape)
+  onBeforeUnmount(() => {
+    document.removeEventListener('click', manejarClickFuera)
+    document.removeEventListener('keydown', manejarEscape)
+  })
+})
 
 const abrirWhatsApp = () => {
   const telefonos = { 'chao-pescado': '573001111111', 'sky-bar': '573212865949', 'chao-cafe': '573003333333' }

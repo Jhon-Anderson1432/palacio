@@ -64,7 +64,7 @@
         :ref="(el) => registrarElementoHito(el, index)"
         :data-index="index"
         :class="[
-          'relative flex flex-col md:flex-row items-center w-full mb-20 md:mb-32 group scroll-mt-36 transition-all duration-700 ease-out',
+          'relative flex flex-col md:flex-row items-center w-full mb-20 md:mb-32 group scroll-mt-36 transition-all duration-700 ease-out motion-reduce:opacity-100 motion-reduce:translate-y-0 motion-reduce:transition-none',
           estaVisible(index) ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-12'
         ]"
       >
@@ -181,18 +181,15 @@
 <script setup>
 // === 1. SEO REACTIVO EN NUXT 3 (MÁXIMO CTR E INTENCIÓN INFORMATIVA/TURÍSTICA) ===
 useSeoMeta({
-  // Título ajustado y sin rastros genéricos.
   title: 'Historia del Palacio Nacional | Arte, Patrimonio y Cultura',
-  
-  // Descripción informativa persuasiva centrada en los pilares.
   description: 'Descubre la fascinante historia del Palacio Nacional en Medellín. De imponente Palacio de Justicia a Monumento Nacional y epicentro de arte y gastronomía.',
-  
-  // Open Graph (WhatsApp, Facebook, LinkedIn - ¡Magnético para turistas y curiosos!)
   ogTitle: '🏛️ Historia y Patrimonio | Palacio Nacional Medellín',
   ogDescription: '¿Conoces la historia del monumento más emblemático de Medellín? Explora su increíble transformación desde 1920 hasta convertirse en el santuario del arte hoy.',
-  ogImage: 'https://palacionacionalmedellin.com/pa1.jpg', 
-  
+  ogUrl: 'https://palacionacionalmedellin.com/historia',
+  ogImage: 'https://palacionacionalmedellin.com/pa1.jpg',
   twitterCard: 'summary_large_image',
+  twitterTitle: 'Historia del Palacio Nacional | Arte, Patrimonio y Cultura',
+  twitterDescription: 'Explora la transformación arquitectónica y cultural del Palacio Nacional de Medellín desde 1920 hasta hoy.',
 })
 
 // === 2. LÓGICA REACTIVA ===
@@ -475,6 +472,8 @@ const irAHito = (index) => {
   const distancia = destino - inicio
 
   if (Math.abs(distancia) < 8) {
+    window.scrollTo(0, Math.round(destino))
+    actualizarSoloBarraFija()
     detenerAnimacionScroll(false)
     return
   }
@@ -523,9 +522,6 @@ const irAHito = (index) => {
 
 // === 3. SCHEMA Y ARQUITECTURA BASE ===
 useHead({
-  meta: [
-    { name: 'keywords', content: 'historia del palacio nacional de medellin, palacio de justicia medellin, agustin goovaerts, monumento nacional colombia' }
-  ],
   link: [
     { rel: 'canonical', href: 'https://palacionacionalmedellin.com/historia' }
   ],
@@ -569,7 +565,7 @@ onMounted(() => {
   const nodos = elementosHitos.value.filter(Boolean)
   if (nodos.length === 0) return
 
-  if (typeof window.IntersectionObserver === 'undefined') {
+  if (typeof window.IntersectionObserver === 'undefined' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
     hitosVisibles.value = timelineData.map((_, i) => i)
     return
   }
@@ -614,5 +610,12 @@ definePageMeta({
 .hide-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
+}
+
+@media print {
+  [data-index] {
+    opacity: 1 !important;
+    transform: none !important;
+  }
 }
 </style>

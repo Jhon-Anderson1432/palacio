@@ -12,8 +12,8 @@
 
     <article v-if="obra" itemscope itemtype="https://schema.org/VisualArtwork"
       class="flex-1 flex flex-col max-w-xl lg:max-w-5xl mx-auto w-full relative z-10 px-4 sm:px-6">
-      <header class="w-full max-w-xl mx-auto relative z-[100] border-b-[2px] border-b-[#D4AF37]/50 pt-2 sm:pt-6">
-        <NuxtImg src="/logoni.png" alt="Palacio Nacional Galería Header" class="w-full h-auto block drop-shadow-lg"
+      <header class="w-full max-w-xl mx-auto relative z-10 border-b-[2px] border-b-[#D4AF37]/50 pt-2 sm:pt-6">
+        <NuxtImg src="/logoni.png" alt="Palacio Nacional Galería Header" width="432" height="99" class="w-full h-auto block drop-shadow-lg"
           preload />
       </header>
 
@@ -30,8 +30,21 @@
           <!-- Contenedor Principal de la Imagen -->
           <div class="relative w-full aspect-square md:aspect-[4/3] z-10 bg-neutral-950 overflow-hidden">
 
-            <swiper v-if="componenteActivo" :modules="modules" :slides-per-view="1" :loop="tieneMultiplesImagenes"
-              :autoplay="tieneMultiplesImagenes && autoPlayActivo ? { delay: 4500, disableOnInteraction: false, pauseOnMouseEnter: true } : false"
+            <div v-if="!componenteActivo || !tieneMultiplesImagenes"
+              @click="abrirLightbox(0)"
+              class="w-full h-full bg-neutral-950 overflow-hidden relative flex items-center justify-center select-none cursor-zoom-in">
+              <NuxtImg v-if="imagenesCarrusel[0] !== 'sin-imagen'" :src="imagenesCarrusel[0]"
+                :alt="`${tituloPrincipal} - Imagen 1 por ${obra.autor}`" itemprop="image"
+                preload loading="eager" fetchpriority="high" decoding="async"
+                class="w-full h-full object-contain object-center block drop-shadow-2xl transition-transform duration-700 hover:scale-[1.02]" />
+              <div v-else
+                class="w-full h-full flex items-center justify-center bg-neutral-900 text-neutral-500 uppercase tracking-widest text-xs">
+                Sin Imagen Disponible
+              </div>
+            </div>
+
+            <swiper v-else :modules="modules" :slides-per-view="1" :loop="true"
+              :autoplay="autoPlayActivo ? { delay: 4500, disableOnInteraction: false, pauseOnMouseEnter: true } : false"
               effect="fade" class="w-full h-full cursor-zoom-in" @swiper="onSwiperInit" @slideChange="onSlideChange"
               @click="abrirLightbox(indiceActivo)">
               <swiper-slide v-for="(img, idx) in imagenesCarrusel" :key="idx"
@@ -205,13 +218,23 @@
 
     </article>
 
-    <div v-else class="min-h-[70vh] flex flex-col items-center justify-center bg-black w-full py-32 z-10 relative">
+    <div v-else-if="status === 'pending'" class="min-h-[70vh] flex flex-col items-center justify-center bg-black w-full py-32 z-10 relative">
       <div class="relative w-16 h-16">
         <div class="absolute inset-0 border-2 border-[#D4AF37]/20 rounded-full"></div>
         <div class="absolute inset-0 border-2 border-[#D4AF37] border-t-transparent animate-spin rounded-full"></div>
       </div>
-      <p class="mt-6 text-[10px] uppercase tracking-[0.3em] text-[#D4AF37] animate-pulse font-medium">Cargando Obra...
-      </p>
+      <p class="mt-6 text-[10px] uppercase tracking-[0.3em] text-[#D4AF37] animate-pulse font-medium">{{ t.loadingLabel }}</p>
+    </div>
+
+    <div v-else class="min-h-[70vh] flex flex-col items-center justify-center bg-black w-full px-6 py-28 z-10 relative text-center max-w-lg mx-auto">
+      <div class="text-5xl mb-5 opacity-50" aria-hidden="true">🖼️</div>
+      <h1 class="text-2xl sm:text-3xl font-serif text-white mb-3">{{ t.notFoundTitle }}</h1>
+      <p class="text-xs sm:text-sm text-neutral-400 font-light leading-relaxed mb-8">{{ t.notFoundDesc }}</p>
+      <NuxtLink to="/exposiciones"
+        class="inline-flex items-center gap-2 px-7 py-3.5 bg-[#D4AF37] text-black font-bold uppercase tracking-widest text-xs rounded-full hover:bg-white transition-all shadow-[0_0_20px_rgba(212,175,55,0.3)] focus:outline-none focus:ring-4 focus:ring-[#D4AF37]/30">
+        <span>{{ t.backToGallery }}</span>
+        <span aria-hidden="true">→</span>
+      </NuxtLink>
     </div>
 
     <!-- ======================================================== -->
@@ -219,7 +242,7 @@
     <!-- Fuera de <article> para no verse atrapada por transform  -->
     <!-- ======================================================== -->
     <div v-if="obra"
-      class="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-black/95 backdrop-blur-xl border-t border-[#D4AF37]/30 px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] shadow-[0_-10px_30px_rgba(0,0,0,0.9)] flex items-center gap-2.5">
+      class="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-black/95 backdrop-blur-xl border-t border-[#D4AF37]/30 px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] shadow-[0_-10px_30px_rgba(0,0,0,0.9)] flex items-center gap-2.5">
       <span v-if="enlaceCopiado" role="status"
         class="absolute -top-10 right-4 px-3 py-1.5 rounded-lg bg-black/95 border border-[#D4AF37]/50 text-[#D4AF37] text-[10px] uppercase tracking-[0.2em] shadow-lg pointer-events-none">
         {{ t.linkCopied }}
@@ -337,35 +360,37 @@ const enlaceCopiado = ref(false)
 let timeoutCopiado = null
 
 const traducciones = {
-  es: { acquireBtn: 'Solicitar Adquisición', shareBtn: 'Compartir Obra', linkCopied: 'Enlace copiado', shareText: (titulo, autor) => autor ? `Mira esta obra en el Palacio Nacional Medellín: "${titulo}" de ${autor}` : `Mira esta obra en el Palacio Nacional Medellín: "${titulo}"`, techniqueLabel: 'Técnica', dimensionsLabel: 'Dimensión', valueLabel: 'Valor', contactLabel: 'WhatsApp', infoLabel: 'Info detallada', paintingLabel: 'Pintura', sculptureLabel: 'Escultura', moreByArtist: 'Ver más obras de', qrMismatchHint: '¿Esta ficha no coincide con la obra que estás viendo?', qrMismatchCta: 'Encuéntrala con una foto' },
-  en: { acquireBtn: 'Request Acquisition', shareBtn: 'Share Artwork', linkCopied: 'Link copied', shareText: (titulo, autor) => autor ? `Check out this artwork at Palacio Nacional Medellín: "${titulo}" by ${autor}` : `Check out this artwork at Palacio Nacional Medellín: "${titulo}"`, techniqueLabel: 'Technique', dimensionsLabel: 'Dimensions', valueLabel: 'Value', contactLabel: 'WhatsApp', infoLabel: 'Detailed info', paintingLabel: 'Painting', sculptureLabel: 'Sculpture', moreByArtist: 'More works by', qrMismatchHint: 'Doesn\'t match the artwork in front of you?', qrMismatchCta: 'Find it with a photo' },
-  fr: { acquireBtn: 'Demander l\'acquisition', shareBtn: 'Partager l\'œuvre', linkCopied: 'Lien copié', shareText: (titulo, autor) => autor ? `Découvrez cette œuvre au Palacio Nacional Medellín : "${titulo}" de ${autor}` : `Découvrez cette œuvre au Palacio Nacional Medellín : "${titulo}"`, techniqueLabel: 'Technique', dimensionsLabel: 'Dimensions', valueLabel: 'Valeur', contactLabel: 'WhatsApp', infoLabel: 'Infos détaillées', paintingLabel: 'Peinture', sculptureLabel: 'Sculpture', moreByArtist: 'Plus d\'œuvres de', qrMismatchHint: 'Cette fiche ne correspond pas à l\'œuvre devant vous ?', qrMismatchCta: 'Trouvez-la avec une photo' },
-  ja: { acquireBtn: '取得をリクエスト', shareBtn: '作品を共有', linkCopied: 'リンクをコピーしました', shareText: (titulo, autor) => autor ? `Palacio Nacional Medellín の作品をご覧ください:「${titulo}」（${autor}）` : `Palacio Nacional Medellín の作品をご覧ください:「${titulo}」`, techniqueLabel: '手法', dimensionsLabel: '寸法', valueLabel: '価値', contactLabel: 'WhatsApp', infoLabel: '詳細情報', paintingLabel: '絵画', sculptureLabel: '彫刻', moreByArtist: 'この作家の他の作品:', qrMismatchHint: '目の前の作品と情報が一致しませんか？', qrMismatchCta: '写真から作品を探す' }
+  es: { acquireBtn: 'Solicitar Adquisición', shareBtn: 'Compartir Obra', linkCopied: 'Enlace copiado', shareText: (titulo, autor) => autor ? `Mira esta obra en el Palacio Nacional Medellín: "${titulo}" de ${autor}` : `Mira esta obra en el Palacio Nacional Medellín: "${titulo}"`, techniqueLabel: 'Técnica', dimensionsLabel: 'Dimensión', valueLabel: 'Valor', contactLabel: 'WhatsApp', infoLabel: 'Info detallada', paintingLabel: 'Pintura', sculptureLabel: 'Escultura', moreByArtist: 'Ver más obras de', qrMismatchHint: '¿Esta ficha no coincide con la obra que estás viendo?', qrMismatchCta: 'Encuéntrala con una foto', loadingLabel: 'Cargando obra...', notFoundTitle: 'Obra no encontrada', notFoundDesc: 'Es posible que esta obra ya no esté disponible o el enlace no sea válido.', backToGallery: 'Explorar galería', collectionLabel: 'Colección' },
+  en: { acquireBtn: 'Request Acquisition', shareBtn: 'Share Artwork', linkCopied: 'Link copied', shareText: (titulo, autor) => autor ? `Check out this artwork at Palacio Nacional Medellín: "${titulo}" by ${autor}` : `Check out this artwork at Palacio Nacional Medellín: "${titulo}"`, techniqueLabel: 'Technique', dimensionsLabel: 'Dimensions', valueLabel: 'Value', contactLabel: 'WhatsApp', infoLabel: 'Detailed info', paintingLabel: 'Painting', sculptureLabel: 'Sculpture', moreByArtist: 'More works by', qrMismatchHint: 'Doesn\'t match the artwork in front of you?', qrMismatchCta: 'Find it with a photo', loadingLabel: 'Loading artwork...', notFoundTitle: 'Artwork not found', notFoundDesc: 'This piece may no longer be available or the link may be invalid.', backToGallery: 'Explore gallery', collectionLabel: 'Collection' },
+  fr: { acquireBtn: 'Demander l\'acquisition', shareBtn: 'Partager l\'œuvre', linkCopied: 'Lien copié', shareText: (titulo, autor) => autor ? `Découvrez cette œuvre au Palacio Nacional Medellín : "${titulo}" de ${autor}` : `Découvrez cette œuvre au Palacio Nacional Medellín : "${titulo}"`, techniqueLabel: 'Technique', dimensionsLabel: 'Dimensions', valueLabel: 'Valeur', contactLabel: 'WhatsApp', infoLabel: 'Infos détaillées', paintingLabel: 'Peinture', sculptureLabel: 'Sculpture', moreByArtist: 'Plus d\'œuvres de', qrMismatchHint: 'Cette fiche ne correspond pas à l\'œuvre devant vous ?', qrMismatchCta: 'Trouvez-la avec une photo', loadingLabel: 'Chargement de l\'œuvre...', notFoundTitle: 'Œuvre introuvable', notFoundDesc: 'Cette œuvre n\'est peut-être plus disponible ou le lien est invalide.', backToGallery: 'Explorer la galerie', collectionLabel: 'Collection' },
+  ja: { acquireBtn: '取得をリクエスト', shareBtn: '作品を共有', linkCopied: 'リンクをコピーしました', shareText: (titulo, autor) => autor ? `Palacio Nacional Medellín の作品をご覧ください:「${titulo}」（${autor}）` : `Palacio Nacional Medellín の作品をご覧ください:「${titulo}」`, techniqueLabel: '手法', dimensionsLabel: '寸法', valueLabel: '価値', contactLabel: 'WhatsApp', infoLabel: '詳細情報', paintingLabel: '絵画', sculptureLabel: '彫刻', moreByArtist: 'この作家の他の作品:', qrMismatchHint: '目の前の作品と情報が一致しませんか？', qrMismatchCta: '写真から作品を探す', loadingLabel: '作品を読み込み中...', notFoundTitle: '作品が見つかりません', notFoundDesc: 'この作品は現在公開されていないか、リンクが無効です。', backToGallery: 'ギャラリーを見る', collectionLabel: 'コレクション' }
 }
 
 const t = computed(() => traducciones[idiomaGlobal.value] || traducciones['es'])
 
-// Fetch SSR - Asegura que los datos estén listos antes de renderizar
-const { data: obra } = await useAsyncData(
+// Fetch SSR - Envuelve en objeto no nulo para que Nuxt hidrate sin re-consultar en cliente ante 404
+const { data: respuestaObra, status } = await useAsyncData(
   `obra-${route.params.id}`,
   async () => {
     const idObra = sanearIdRuta(route.params.id)
-    if (!idObra) return null
+    if (!idObra) return { encontrada: false, obra: null }
 
     const { data, error } = await supabase
       .from('obras')
-      .select('id, titulo, titulo_en, titulo_fr, titulo_ja, autor, tipo, tecnica, medidas, medidas_en, medidas_fr, medidas_ja, precio, imagen_1, imagen_2, imagen_3')
+      .select('id, titulo, titulo_en, autor, tipo, tecnica, medidas, medidas_en, precio, imagen_1, imagen_2, imagen_3')
       .eq('id', idObra)
       .single()
 
-    if (error) return null
+    if (error || !data) return { encontrada: false, obra: null }
 
     const imgs = [data.imagen_1, data.imagen_2, data.imagen_3].filter(Boolean);
     data.listaImagenes = imgs.length > 0 ? imgs : ['sin-imagen'];
-    return data
+    return { encontrada: true, obra: data }
   },
   { watch: [() => route.params.id] }
 )
+
+const obra = computed(() => (respuestaObra.value?.encontrada ? respuestaObra.value.obra : null))
 
 // Lista reactiva segura de imágenes para el carrusel
 const imagenesCarrusel = computed(() => {
@@ -489,8 +514,6 @@ watch(lightboxAbierto, (abierto) => {
 const tituloPrincipal = computed(() => {
   if (!obra.value) return '';
   if (idiomaGlobal.value === 'en' && obra.value.titulo_en) return formatoTitulo(obra.value.titulo_en);
-  if (idiomaGlobal.value === 'fr' && obra.value.titulo_fr) return formatoTitulo(obra.value.titulo_fr);
-  if (idiomaGlobal.value === 'ja' && obra.value.titulo_ja) return obra.value.titulo_ja.trim();
   return formatoTitulo(obra.value.titulo);
 })
 
@@ -505,24 +528,28 @@ const tipoTraducido = computed(() => {
 })
 
 const precioFormateado = computed(() => {
-  if (!obra.value) return '';
-  return isNaN(obra.value.precio)
-    ? obra.value.precio
-    : Number(obra.value.precio).toLocaleString('es-CO') + ' USD';
+  if (!obra.value) return ''
+  const raw = String(obra.value.precio ?? '').trim()
+  if (!raw) return t.value.collectionLabel
+  const num = Number(raw.replace(/,/g, ''))
+  if (/^[\d.,\s]+$/.test(raw) && !Number.isNaN(num) && num > 0) {
+    return num.toLocaleString('es-CO') + ' USD'
+  }
+  return raw === '0' ? t.value.collectionLabel : raw
 })
 
 const tecnicaPrincipal = computed(() => {
   if (!obra.value) return '';
   if (idiomaGlobal.value === 'en' && obra.value.medidas_en) return formatoTitulo(obra.value.medidas_en);
-  if (idiomaGlobal.value === 'fr' && obra.value.medidas_fr) return formatoTitulo(obra.value.medidas_fr);
-  if (idiomaGlobal.value === 'ja' && obra.value.medidas_ja) return obra.value.medidas_ja.trim();
   return formatoTitulo(obra.value.tecnica);
 })
 
 // === SEO MAESTRO PARA TENTÁCULOS (ELIMINACIÓN DE GOOGLE + WHATSAPP PERFECTO) ===
 useSeoMeta({
   // Título elegante en el navegador: "Nombre de Obra | Palacio Nacional"
-  title: () => obra.value ? `${tituloPrincipal.value} | Palacio Nacional` : 'Cargando Obra...',
+  title: () => obra.value
+    ? `${tituloPrincipal.value} | Palacio Nacional`
+    : (status.value === 'pending' ? 'Cargando Obra... | Palacio Nacional' : 'Obra no encontrada | Palacio Nacional'),
 
   description: () => obra.value ? `Obra: ${tituloPrincipal.value} creada por ${autorPrincipal.value}. Técnica: ${tecnicaPrincipal.value}.` : 'Detalle de la obra de arte.',
 
@@ -623,6 +650,7 @@ const preguntarPorWhatsApp = () => {
 }
 
 const registrarVisita = async () => {
+  if (!obra.value) return
   const idObra = sanearIdRuta(route.params.id)
   if (!idObra) return
   const claveSesion = `visita_obra_${idObra}`

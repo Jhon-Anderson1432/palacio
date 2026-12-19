@@ -52,6 +52,9 @@
           <p class="text-xs text-neutral-400">
             ⏰ {{ t.scheduleTag }} &bull; 📍 {{ t.locationTag }}
           </p>
+          <p v-if="mostrarNotaDic2026" class="text-[11px] text-[#D4AF37]/90 leading-relaxed pt-0.5 max-w-md mx-auto lg:mx-0">
+            {{ t.featureFreqDicNote }}
+          </p>
         </div>
 
         <!-- Reloj de Cuenta Regresiva -->
@@ -123,6 +126,9 @@
             <span class="text-2xl block mb-1">🗓️</span>
             <h3 class="text-xs uppercase tracking-widest text-[#D4AF37] font-bold mb-1">{{ t.featureFreqTitle }}</h3>
             <p class="text-xs text-neutral-300 font-light">{{ t.featureFreqDesc }}</p>
+            <p v-if="mostrarNotaDic2026" class="text-[11px] text-[#D4AF37]/90 font-light mt-1.5 leading-relaxed">
+              {{ t.featureFreqDicNote }}
+            </p>
           </div>
           <div class="p-4 rounded-2xl bg-white/[0.02] border border-white/5">
             <span class="text-2xl block mb-1">🎟️</span>
@@ -297,7 +303,8 @@ const TRADUCCIONES = {
     featureHoursTitle: 'Horario Extendido',
     featureHoursDesc: 'De 6:00 PM hasta las 12:00 de la noche (acceso continuo a galerías y piso 5).',
     featureFreqTitle: 'Periodicidad',
-    featureFreqDesc: 'El último jueves de cada mes ininterrumpidamente (este año en diciembre no aplica por ser 24 y 31, por lo que se adelanta al jueves 17 de diciembre).',
+    featureFreqDesc: 'El último jueves de cada mes ininterrumpidamente.',
+    featureFreqDicNote: 'La edición de diciembre se realizó el jueves 17 (se adelantó por ser el 24 y 31 los ultimos jueves del mes).',
     featureAccessTitle: 'Entrada Libre',
     featureAccessDesc: 'Acceso 100% gratuito y abierto a todo el público hasta completar aforo.',
     pillarsHeading: '¿Qué vivirás en La Noche de Galerías?',
@@ -341,7 +348,8 @@ const TRADUCCIONES = {
     featureHoursTitle: 'Extended Schedule',
     featureHoursDesc: 'From 6:00 PM to 12:00 Midnight (open access to all galleries and 5th floor).',
     featureFreqTitle: 'Frequency',
-    featureFreqDesc: 'Every last Thursday of the month year-round (does not apply in December this year as the last Thursdays fall on Dec 24 and 31, moving it forward to Thursday, December 17).',
+    featureFreqDesc: 'Every last Thursday of the month year-round.',
+    featureFreqDicNote: 'December\'s edition already took place on Thursday, Dec 17 (moved forward as Dec 24 and 31 are the last Thursdays of the month).',
     featureAccessTitle: 'Free Admission',
     featureAccessDesc: '100% free and open to the public on a first-come, first-served basis.',
     pillarsHeading: 'What to Experience at Gallery Night',
@@ -385,7 +393,8 @@ const TRADUCCIONES = {
     featureHoursTitle: 'Horaires Prolongés',
     featureHoursDesc: 'De 18h00 à 00h00 minuit (accès continu aux galeries et au 5e étage).',
     featureFreqTitle: 'Périodicité',
-    featureFreqDesc: 'Le dernier jeudi de chaque mois sans interruption (ne s\'applique pas en décembre cette année car les derniers jeudis tombent les 24 et 31 décembre, l\'événement est donc avancé au jeudi 17 décembre).',
+    featureFreqDesc: 'Le dernier jeudi de chaque mois sans interruption.',
+    featureFreqDicNote: 'L\'édition de décembre a déjà eu lieu le jeudi 17 (avancée en raison des fêtes des 24 et 31 décembre).',
     featureAccessTitle: 'Entrée Gratuite',
     featureAccessDesc: 'Accès 100% gratuit et ouvert à tous dans la limite des places disponibles.',
     pillarsHeading: 'Que Vivrez-vous lors de la Nuit des Galeries ?',
@@ -429,7 +438,8 @@ const TRADUCCIONES = {
     featureHoursTitle: '深夜特別延長営業',
     featureHoursDesc: '午後6:00から深夜12:00まで、ギャラリーと5階飲食エリアをノンストップで開放。',
     featureFreqTitle: '開催頻度',
-    featureFreqDesc: '毎月最終木曜日に定期開催（※今年12月は最終木曜日が31日、その前が24日の祝日にあたるため、特別に12月17日（木）へ前倒しして開催いたします）。',
+    featureFreqDesc: '毎月最終木曜日に定期開催。',
+    featureFreqDicNote: '12月回は24日・31日が祝日にあたるため、12月17日（木）に前倒しで開催済みです。',
     featureAccessTitle: '入場無料',
     featureAccessDesc: '国内外のすべてのご来館者様を対象に入場料完全無料（定員に達し次第締切）。',
     pillarsHeading: 'ギャラリー・ナイト 5つの見どころ',
@@ -460,37 +470,51 @@ const TRADUCCIONES = {
 const t = computed(() => TRADUCCIONES[idiomaGlobal.value] || TRADUCCIONES.es)
 
 // ========================================================
-// 2. ALGORITMO REACTIVO DEL PRÓXIMO ÚLTIMO JUEVES DE MES
+// 2. ALGORITMO REACTIVO DEL PRÓXIMO ÚLTIMO JUEVES DE MES (HORA COLOMBIA UTC-5)
 // ========================================================
+const OFFSET_COLOMBIA_MS = 5 * 60 * 60 * 1000
+
+function esPeriodoPostDic2026(fechaReferencia = new Date()) {
+  const relojColombia = new Date(fechaReferencia.getTime() - OFFSET_COLOMBIA_MS)
+  const anio = relojColombia.getUTCFullYear()
+  const mes = relojColombia.getUTCMonth()
+  const dia = relojColombia.getUTCDate()
+  return anio === 2026 && mes === 11 && dia >= 18
+}
+
 function calcularUltimoJueves(fechaReferencia = new Date()) {
-  const anio = fechaReferencia.getFullYear()
-  const mes = fechaReferencia.getMonth()
-  
-  // Excepción especial para Diciembre (mes 11): se adelanta al jueves 17 por festividades del 24 y 31
-  let ultimoJueves
-  if (mes === 11) {
-    ultimoJueves = new Date(anio, mes, 17, 18, 0, 0)
+  const relojColombia = new Date(fechaReferencia.getTime() - OFFSET_COLOMBIA_MS)
+  const anio = relojColombia.getUTCFullYear()
+  const mes = relojColombia.getUTCMonth()
+
+  // Medida extraordinaria únicamente para diciembre de 2026: el último jueves normal era 31 y el anterior 24,
+  // por lo que la edición de diciembre se adelantó al jueves 17 (así entre el 18 y 31 dic salta directo a enero 2027)
+  let diaEvento
+  if (anio === 2026 && mes === 11) {
+    diaEvento = 17
   } else {
-    // Último día del mes actual
-    const ultimoDiaMes = new Date(anio, mes + 1, 0)
-    const diaSemana = ultimoDiaMes.getDay() // 0 = Domingo, 4 = Jueves
-    
-    // Calcular los días que hay que retroceder hasta dar con un jueves (4)
+    const ultimoDiaMes = new Date(Date.UTC(anio, mes + 1, 0))
+    const diaSemana = ultimoDiaMes.getUTCDay() // 0 = Domingo, 4 = Jueves
     const diasARestar = (diaSemana >= 4) ? (diaSemana - 4) : (diaSemana + 3)
-    ultimoJueves = new Date(anio, mes, ultimoDiaMes.getDate() - diasARestar, 18, 0, 0)
+    diaEvento = ultimoDiaMes.getUTCDate() - diasARestar
   }
-  
-  // Si la medianoche del evento ya pasó en el mes actual, calcular para el mes siguiente
-  const finEvento = new Date(ultimoJueves.getTime() + (7 * 60 * 60 * 1000)) // 01:00 AM del viernes
+
+  // 18:00 hora de Colombia (UTC-5) equivale a 23:00 UTC del mismo día
+  const ultimoJueves = new Date(Date.UTC(anio, mes, diaEvento, 18 + 5, 0, 0))
+
+  // Si ya pasó el cierre (01:00 AM Colombia del viernes = +7 horas), calcular mes siguiente
+  const finEvento = new Date(ultimoJueves.getTime() + (7 * 60 * 60 * 1000))
   if (fechaReferencia.getTime() > finEvento.getTime()) {
-    return calcularUltimoJueves(new Date(anio, mes + 1, 1))
+    // 1 de mes siguiente en hora de Colombia (05:00 UTC)
+    return calcularUltimoJueves(new Date(Date.UTC(anio, mes + 1, 1, 5, 0, 0)))
   }
   return ultimoJueves
 }
 
 const proximaFechaEvento = ref(calcularUltimoJueves())
+const mostrarNotaDic2026 = ref(esPeriodoPostDic2026())
 
-// Formateo de Fecha Multilingüe
+// Formateo de Fecha Multilingüe en hora de Medellín (America/Bogota)
 const fechaFormateada = computed(() => {
   const f = proximaFechaEvento.value
   const lang = idiomaGlobal.value
@@ -498,6 +522,7 @@ const fechaFormateada = computed(() => {
   const currentLocale = localeMap[lang] || 'es-CO'
 
   return f.toLocaleDateString(currentLocale, {
+    timeZone: 'America/Bogota',
     weekday: 'long',
     year: 'numeric',
     month: 'long',
@@ -514,6 +539,7 @@ let intervaloCuenta = null
 
 function actualizarCuentaRegresiva() {
   const ahora = new Date().getTime()
+  mostrarNotaDic2026.value = esPeriodoPostDic2026(new Date(ahora))
   const destino = proximaFechaEvento.value.getTime()
   const diferencia = destino - ahora
 
@@ -571,7 +597,6 @@ const urlGoogleCalendar = computed(() => {
 useSeoMeta({
   title: 'Noche de Galerías | Nuestros Eventos | Palacio Nacional Medellín',
   description: 'Descubre la Noche de Galerías en el Palacio Nacional de Medellín. Cada último jueves de mes: condecoraciones al mérito cultural, sorteo de obras de arte, música en vivo y horario hasta las 12 de la noche.',
-  canonical: 'https://palacionacionalmedellin.com/eventos',
   robots: 'index, follow, max-image-preview:large, max-snippet:-1',
   
   // Open Graph

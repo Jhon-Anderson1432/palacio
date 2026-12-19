@@ -31,27 +31,40 @@
       </div>
 
       <figure class="relative aspect-square overflow-hidden bg-black/50">
-        <!-- FALLBACK SSR PARA SEO: Google verá esta imagen nativa en el HTML inicial -->
-        <div v-if="!componenteActivo" class="w-full h-full relative flex items-center justify-center bg-neutral-950">
+        <!-- Render directo para SSR y obras con 1 sola imagen (evita instanciar Swiper innecesariamente) -->
+        <NuxtLink
+          v-if="!componenteActivo || obra.listaImagenes.length <= 1"
+          :to="'/DetalleObra/' + obra.id"
+          :aria-label="`${t.detailsBtn}: ${obtenerTitulo(obra)}`"
+          class="w-full h-full relative flex items-center justify-center bg-neutral-950 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]"
+        >
           <NuxtImg 
             v-if="obra.listaImagenes[0] !== 'sin-imagen'" 
             :src="obra.listaImagenes[0]" 
             :alt="`${obtenerTitulo(obra)} - Arte en Palacio Nacional Medellín`" 
             itemprop="image" 
-            class="w-full h-full object-cover"
+            :loading="index < 3 ? 'eager' : 'lazy'"
+            decoding="async"
+            class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
           />
-          <div v-else class="text-neutral-600 text-xs uppercase tracking-widest">Sin Imagen</div>
-        </div>
+          <div v-else class="text-neutral-400 text-xs uppercase tracking-widest">{{ t.noImage || 'Sin Imagen' }}</div>
+        </NuxtLink>
         
-        <!-- SWIPER INTERACTIVO PARA EL USUARIO -->
+        <!-- SWIPER INTERACTIVO SOLO PARA OBRAS CON MÚLTIPLES FOTOS -->
         <swiper
           v-else
           :modules="modules"
           :slides-per-view="1"
-          :loop="obra.listaImagenes.length > 1"
-          :autoplay="obra.listaImagenes.length > 1 ? { delay: 3500, disableOnInteraction: false } : false"
+          :loop="true"
+          :autoplay="{ delay: 3500, disableOnInteraction: false }"
           effect="fade"
-          class="w-full h-full"
+          role="link"
+          tabindex="0"
+          :aria-label="`${t.detailsBtn}: ${obtenerTitulo(obra)}`"
+          @click="abrirDetalleObra(obra.id)"
+          @keydown.enter.prevent="abrirDetalleObra(obra.id)"
+          @keydown.space.prevent="abrirDetalleObra(obra.id)"
+          class="w-full h-full cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]"
         >
           <swiper-slide v-for="(img, idx) in obra.listaImagenes" :key="idx" class="w-full h-full bg-neutral-950 overflow-hidden relative flex items-center justify-center">
             <NuxtImg 
@@ -60,9 +73,9 @@
               :alt="`${obtenerTitulo(obra)} - Galería Palacio Nacional Medellín`" 
               itemprop="image" 
               :loading="index < 3 && idx === 0 ? 'eager' : 'lazy'" 
-              class="w-full h-full object-cover select-none"
+              class="w-full h-full object-cover select-none group-hover:scale-105 transition-transform duration-700"
             />
-            <div v-else class="text-neutral-600 text-xs uppercase tracking-widest">Sin Imagen</div>
+            <div v-else class="text-neutral-400 text-xs uppercase tracking-widest">{{ t.noImage || 'Sin Imagen' }}</div>
           </swiper-slide>
         </swiper>
       </figure>
@@ -71,7 +84,12 @@
       <div class="p-6 md:p-8 flex-1 flex flex-col justify-between">
         <div>
           <h2 itemprop="name" class="text-2xl font-serif text-white group-hover:text-[#D4AF37] transition-colors duration-300 mb-2 leading-tight">
-            {{ obtenerTitulo(obra) }}
+            <NuxtLink
+              :to="'/DetalleObra/' + obra.id"
+              class="hover:text-[#D4AF37] focus:outline-none focus-visible:underline"
+            >
+              {{ obtenerTitulo(obra) }}
+            </NuxtLink>
           </h2>
           <p itemprop="creator" class="text-xs uppercase tracking-widest text-neutral-400 font-light mb-6">
             {{ t.by }} <span class="text-white font-medium">{{ formatoTitulo(obra.autor) }}</span>
@@ -95,9 +113,14 @@
         <div class="mt-auto flex items-center justify-between">
           <span itemprop="offers" itemscope itemtype="https://schema.org/Offer" class="text-xl md:text-2xl font-serif text-white tracking-wider flex items-baseline">
             <meta itemprop="priceCurrency" content="USD" />
-            <meta itemprop="price" :content="isNaN(obra.precio) ? '0' : String(obra.precio).replace(/[^0-9.]/g, '')" />
-            {{ isNaN(obra.precio) ? obra.precio : '$' + Number(obra.precio).toLocaleString('es-CO') }}
-            <span class="text-[10px] text-neutral-500 ml-1 font-sans font-bold uppercase tracking-widest">USD</span>
+            <meta itemprop="price" :content="obtenerMetaPrecio(obra.precio)" />
+            <template v-if="formatearPrecioObra(obra.precio).esNumerico">
+              {{ formatearPrecioObra(obra.precio).texto }}
+              <span class="text-[10px] text-neutral-400 ml-1 font-sans font-bold uppercase tracking-widest">USD</span>
+            </template>
+            <template v-else>
+              <span class="text-base md:text-lg text-[#D4AF37]/90">{{ formatearPrecioObra(obra.precio).texto }}</span>
+            </template>
           </span>
 
           <!-- ENLACE A DETALLE DE LA OBRA -->
@@ -145,18 +168,33 @@ const props = defineProps({
 
 const modules = [Autoplay, EffectFade];
 
+const abrirDetalleObra = (id) => {
+  navigateTo('/DetalleObra/' + id)
+}
+
 const obtenerTitulo = (obra) => {
   if (props.idiomaGlobal === 'en' && obra.titulo_en) return formatoTitulo(obra.titulo_en);
-  if (props.idiomaGlobal === 'fr' && obra.titulo_fr) return formatoTitulo(obra.titulo_fr);
-  if (props.idiomaGlobal === 'ja' && obra.titulo_ja) return obra.titulo_ja.trim();
   return formatoTitulo(obra.titulo); 
 }
 
 const obtenerTecnica = (obra) => {
-  if (props.idiomaGlobal === 'en' && obra.tecnica_en) return formatoTitulo(obra.tecnica_en);
-  if (props.idiomaGlobal === 'fr' && obra.tecnica_fr) return formatoTitulo(obra.tecnica_fr);
-  if (props.idiomaGlobal === 'ja' && obra.tecnica_ja) return obra.tecnica_ja.trim();
+  if (props.idiomaGlobal === 'en' && obra.medidas_en) return formatoTitulo(obra.medidas_en);
   return formatoTitulo(obra.tecnica); 
+}
+
+const formatearPrecioObra = (precio) => {
+  const raw = String(precio ?? '').trim()
+  if (!raw) return { texto: props.t.collectionLabel || 'Colección', esNumerico: false }
+  const num = Number(raw.replace(/,/g, ''))
+  if (/^[\d.,\s]+$/.test(raw) && !Number.isNaN(num) && num > 0) {
+    return { texto: '$' + num.toLocaleString('es-CO'), esNumerico: true }
+  }
+  return { texto: raw === '0' ? (props.t.collectionLabel || 'Colección') : raw, esNumerico: false }
+}
+
+const obtenerMetaPrecio = (precio) => {
+  const limpio = String(precio ?? '').replace(/[^0-9.]/g, '')
+  return limpio || '0'
 }
 </script>
 

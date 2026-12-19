@@ -124,7 +124,9 @@ const calcularEstadisticasPos = async () => {
   let query = supabase
     .from('pos_ordenes')
     .select(`
-      *, 
+      id,
+      total,
+      mesa,
       perfiles(nombre),
       pos_orden_items(
         cantidad,

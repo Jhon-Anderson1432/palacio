@@ -195,7 +195,7 @@ const onDetect = async (detectedCodes) => {
   try {
     const { data: puntoData, error } = await supabase
       .from('puntos_control')
-      .select('*')
+      .select('id, nombre')
       .eq('codigo_qr', rawCode)
       .maybeSingle()
 
