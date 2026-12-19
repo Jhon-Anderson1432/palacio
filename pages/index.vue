@@ -11,7 +11,7 @@
 
     <!-- Video de fondo ambiental para la sección Hero -->
     <div class="fixed top-0 left-0 w-full h-full pointer-events-none z-0 overflow-hidden">
-      <video autoplay loop muted playsinline disablePictureInPicture preload="auto"
+      <video autoplay loop muted playsinline disablePictureInPicture preload="metadata"
         class="w-full h-full object-cover opacity-60">
         <source src="/fondo.mp4" type="video/mp4" />
         <span class="sr-only">Video de fondo del Palacio Nacional</span>
@@ -27,7 +27,7 @@
       aria-label="Bienvenida al Palacio Nacional">
 
       <NuxtImg src="/logon.png" alt="Logotipo Palacio Nacional Medellín - Arte, Historia y Gastronomía"
-        fetchpriority="high"
+        width="500" height="500" fetchpriority="high"
         class="w-44 sm:w-56 md:w-64 mb-6 object-contain drop-shadow-[0_0_25px_rgba(212,175,55,0.4)] animate-fade-in-down" />
 
       <p class="text-xs md:text-sm tracking-[0.4em] uppercase text-[#D4AF37] font-semibold mb-3 select-none">
@@ -41,10 +41,10 @@
 
       <!-- Indicador visual sutil para invitar a hacer scroll -->
       <a href="#galeria" @click.prevent="scrollHaciaGaleria"
-        class="inline-flex flex-col items-center gap-2 text-neutral-400 hover:text-[#D4AF37] transition-colors duration-300 mt-4 group focus:outline-none cursor-pointer"
+        class="inline-flex flex-col items-center gap-2 text-neutral-400 hover:text-[#D4AF37] transition-colors duration-300 mt-4 group focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]/60 rounded-xl px-3 py-2 cursor-pointer"
         :aria-label="t.scrollDown">
         <span class="text-[10px] uppercase tracking-[0.25em] font-medium">{{ t.scrollDown }}</span>
-        <svg class="w-5 h-5 animate-bounce text-[#D4AF37]" fill="none" stroke="currentColor" viewBox="0 0 24 24"
+        <svg class="w-5 h-5 motion-safe:animate-bounce text-[#D4AF37]" fill="none" stroke="currentColor" viewBox="0 0 24 24"
           aria-hidden="true">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"></path>
         </svg>
@@ -56,7 +56,7 @@
     <!-- 2. SECCIÓN: GALERÍA DE ARTE (4 OBRAS)      -->
     <!-- ========================================== -->
     <section id="galeria"
-      class="relative z-10 py-20 px-4 md:px-8 bg-[#070707]/95 border-t border-white/10 backdrop-blur-md"
+      class="relative z-10 py-20 px-4 md:px-8 bg-[#070707]/95 border-t border-white/10"
       aria-label="Obras en Galería">
       <div class="max-w-7xl mx-auto">
 
@@ -80,14 +80,14 @@
             class="group bg-[#111111] border border-white/10 hover:border-[#D4AF37]/60 rounded-2xl overflow-hidden transition-all duration-500 hover:-translate-y-2 hover:shadow-[0_15px_35px_rgba(212,175,55,0.2)] flex flex-col">
             <!-- Imagen de la obra -->
             <NuxtLink :to="'/DetalleObra/' + obra.id"
-              class="relative aspect-[4/3] w-full overflow-hidden bg-neutral-900 block"
-              :aria-label="'Ver detalle de ' + obtenerTituloObra(obra)">
+              class="relative aspect-[4/3] w-full overflow-hidden bg-neutral-900 block focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]"
+              :aria-label="`${t.detailsBtn}: ${obtenerTituloObra(obra)}`">
               <NuxtImg :src="obra.imagenPrincipal" :alt="obtenerTituloObra(obra) + ' - Palacio Nacional Medellín'"
                 class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
                 loading="lazy" />
               <span v-if="obra.tipo"
                 class="absolute top-3 left-3 px-2.5 py-1 bg-black/75 backdrop-blur-md border border-[#D4AF37]/30 rounded-full text-[9px] uppercase tracking-widest text-[#D4AF37] font-bold select-none">
-                {{ obra.tipo }}
+                {{ obra.tipo === 'Escultura' ? t.sculptureLabel : (obra.tipo === 'Pintura' ? t.paintingLabel : obra.tipo) }}
               </span>
             </NuxtLink>
 
@@ -97,20 +97,22 @@
                 <h3
                   class="text-base font-serif font-medium text-white group-hover:text-[#D4AF37] transition-colors truncate mb-1"
                   :title="obtenerTituloObra(obra)">
-                  {{ obtenerTituloObra(obra) }}
+                  <NuxtLink :to="'/DetalleObra/' + obra.id" class="hover:text-[#D4AF37] focus:outline-none focus-visible:underline">
+                    {{ obtenerTituloObra(obra) }}
+                  </NuxtLink>
                 </h3>
                 <p class="text-xs text-neutral-400 font-light truncate mb-3">
-                  <span class="text-neutral-600 font-normal">{{ t.by }}</span> {{ obra.autor ? formatoTitulo(obra.autor) : 'Autor Anónimo' }}
+                  <span class="text-neutral-400 font-normal">{{ t.by }}</span> {{ obra.autor ? formatoTitulo(obra.autor) : t.anonymousAuthor }}
                 </p>
               </div>
 
               <div class="pt-3 border-t border-white/10 flex items-center justify-between">
                 <span class="text-sm font-serif text-[#D4AF37] font-bold">
                   {{ obra.precio ? ('$' + Number(String(obra.precio).replace(/[^0-9.]/g, '') ||
-                    0).toLocaleString('es-CO') + ' USD') : 'Colección' }}
+                    0).toLocaleString('es-CO') + ' USD') : t.collectionLabel }}
                 </span>
                 <NuxtLink :to="'/DetalleObra/' + obra.id"
-                  class="text-[10px] uppercase tracking-widest text-neutral-300 hover:text-white flex items-center gap-1 group-hover:text-[#D4AF37] transition-colors font-medium">
+                  class="text-[10px] uppercase tracking-widest text-neutral-300 hover:text-white flex items-center gap-1 group-hover:text-[#D4AF37] transition-colors font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]/60 rounded">
                   <span>{{ t.detailsBtn }}</span>
                   <span>→</span>
                 </NuxtLink>
@@ -166,6 +168,7 @@
             <div
               class="w-24 h-24 mb-6 rounded-full border border-[#D4AF37]/30 bg-black p-3 flex items-center justify-center shadow-inner group-hover:border-[#D4AF37] transition-colors">
               <NuxtImg src="/logonc.png" alt="Logo Chao Café Artesanal"
+                width="500" height="500" decoding="async"
                 class="w-full h-full object-contain drop-shadow-md" loading="lazy" />
             </div>
             <h3
@@ -173,7 +176,7 @@
               Chao Cafe
             </h3>
             <span class="text-[9px] uppercase tracking-[0.25em] text-[#D4AF37] font-semibold mb-3">
-              Cafetería Artesanal
+              {{ t.tagCafe }}
             </span>
             <p class="text-xs text-neutral-400 font-light leading-relaxed">
               {{ t.descCafe }}
@@ -186,6 +189,7 @@
             <div
               class="w-24 h-24 mb-6 rounded-full border border-[#D4AF37]/30 bg-black p-3 flex items-center justify-center shadow-inner group-hover:border-[#D4AF37] transition-colors">
               <NuxtImg src="/logonp.png" alt="Logo Chao Pescao Restaurante"
+                width="500" height="500" decoding="async"
                 class="w-full h-full object-contain drop-shadow-md" loading="lazy" />
             </div>
             <h3
@@ -193,7 +197,7 @@
               Chao Pescao
             </h3>
             <span class="text-[9px] uppercase tracking-[0.25em] text-[#D4AF37] font-semibold mb-3">
-              Restaurante & Bar
+              {{ t.tagRestaurant }}
             </span>
             <p class="text-xs text-neutral-400 font-light leading-relaxed">
               {{ t.descPescado }}
@@ -205,15 +209,15 @@
             class="group flex flex-col items-center text-center p-8 bg-[#111111] border border-white/10 hover:border-[#D4AF37] rounded-3xl transition-all duration-500 hover:-translate-y-2 hover:shadow-[0_15px_35px_rgba(212,175,55,0.2)] focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/30">
             <div
               class="w-24 h-24 mb-6 rounded-full border border-[#D4AF37]/30 bg-black p-3 flex items-center justify-center shadow-inner group-hover:border-[#D4AF37] transition-colors">
-              <NuxtImg src="/logons.png" alt="Logo Sky Bar Rooftop" class="w-full h-full object-contain drop-shadow-md"
-                loading="lazy" />
+              <NuxtImg src="/logons.png" alt="Logo Sky Bar Rooftop" width="500" height="500" decoding="async"
+                class="w-full h-full object-contain drop-shadow-md" loading="lazy" />
             </div>
             <h3
               class="text-xl font-serif uppercase tracking-widest text-white group-hover:text-[#D4AF37] transition-colors mb-2">
               Sky Bar
             </h3>
             <span class="text-[9px] uppercase tracking-[0.25em] text-[#D4AF37] font-semibold mb-3">
-              Terraza Rooftop
+              {{ t.tagRooftop }}
             </span>
             <p class="text-xs text-neutral-400 font-light leading-relaxed">
               {{ t.descSky }}
@@ -344,7 +348,8 @@
               <div
                 class="relative w-full max-w-sm rounded-2xl overflow-hidden border border-[#D4AF37]/30 shadow-[0_20px_50px_rgba(0,0,0,0.8)] group/img">
                 <NuxtImg src="/pa4.jpg" alt="Noche de Galerías en el Palacio Nacional Medellín"
-                  class="w-full h-80 sm:h-96 object-cover grayscale opacity-75 group-hover/img:grayscale-0 group-hover/img:opacity-100 group-hover/img:scale-105 transition-all duration-700"
+                  width="1080" height="800" decoding="async"
+                  class="w-full h-80 sm:h-96 object-cover md:grayscale opacity-95 md:opacity-75 md:group-hover/img:grayscale-0 md:group-hover/img:opacity-100 md:group-hover/img:scale-105 transition-all duration-700"
                   loading="lazy" />
                 <div
                   class="absolute inset-0 bg-gradient-to-t from-black via-black/30 to-transparent pointer-events-none">
@@ -353,18 +358,18 @@
                 <!-- Badge flotante de Piso y Horario -->
                 <div
                   class="absolute top-4 right-4 px-3 py-1 bg-black/80 backdrop-blur-md border border-[#D4AF37]/40 rounded-full text-[10px] text-[#D4AF37] font-bold uppercase tracking-widest">
-                  📍 Piso 5
+                  {{ t.floor5Badge }}
                 </div>
 
                 <div class="absolute bottom-5 left-5 right-5 text-center sm:text-left space-y-1">
                   <span class="text-[10px] uppercase tracking-[0.25em] text-[#D4AF37] font-semibold block">
-                    Horario Extendido
+                    {{ t.extendedHoursLabel }}
                   </span>
                   <p class="text-sm font-serif text-white uppercase tracking-wider">
-                    Hasta las 12 de la Noche
+                    {{ t.untilMidnightLabel }}
                   </p>
-                  <p class="text-[10px] text-neutral-400 font-light">
-                    Entrada 100% Libre y Gratuita
+                  <p class="text-[10px] text-neutral-300 font-light">
+                    {{ t.freeEntryLabel }}
                   </p>
                 </div>
               </div>
@@ -430,6 +435,7 @@
             <div
               class="relative w-full max-w-md rounded-3xl overflow-hidden border border-[#D4AF37]/30 shadow-[0_20px_50px_rgba(0,0,0,0.8)] group">
               <NuxtImg src="/pa1.jpg" alt="Fotografía histórica del Palacio Nacional Medellín - 1920"
+                width="780" height="545" decoding="async"
                 class="w-full h-80 sm:h-96 object-cover grayscale opacity-80 group-hover:grayscale-0 group-hover:opacity-100 group-hover:scale-105 transition-all duration-700"
                 loading="lazy" />
               <div
@@ -468,8 +474,11 @@ useSeoMeta({
   description: 'Descubre el histórico Palacio Nacional de Medellín. Galerías de arte contemporáneo, monumentos arquitectónicos y la mejor gastronomía en el piso 5.',
   ogTitle: '✨ Palacio Nacional Medellín | Arte, Historia y Gastronomía',
   ogDescription: 'Explora galerías de arte, descubre nuestra fascinante historia y disfruta de la mejor oferta gastronómica en el monumento más icónico de Medellín.',
+  ogUrl: 'https://palacionacionalmedellin.com/',
   ogImage: 'https://palacionacionalmedellin.com/logon.png',
   twitterCard: 'summary_large_image',
+  twitterTitle: 'Palacio Nacional Medellín | Arte, Historia y Gastronomía',
+  twitterDescription: 'Explora galerías de arte, historia patrimonial y la mejor gastronomía en el centro de Medellín.',
 })
 
 const idiomaGlobal = useIdiomaGlobal()
@@ -480,7 +489,7 @@ const { data: obrasHome } = await useAsyncData('obras-home-aleatorias', async ()
   try {
     const { data, error } = await supabase
       .from('obras')
-      .select('id, titulo, titulo_en, titulo_fr, titulo_ja, autor, tecnica, precio, imagen_1, imagen_2, imagen_3, tipo')
+      .select('id, titulo, titulo_en, autor, precio, imagen_1, imagen_2, imagen_3, tipo')
       .order('created_at', { ascending: false })
       .limit(40) // Universo suficiente para garantizar variedad aleatoria en cada recarga
 
@@ -504,8 +513,6 @@ const { data: obrasHome } = await useAsyncData('obras-home-aleatorias', async ()
 // Función reactiva para obtener el título según el idioma global
 const obtenerTituloObra = (obra) => {
   if (idiomaGlobal.value === 'en' && obra.titulo_en) return formatoTitulo(obra.titulo_en)
-  if (idiomaGlobal.value === 'fr' && obra.titulo_fr) return formatoTitulo(obra.titulo_fr)
-  if (idiomaGlobal.value === 'ja' && obra.titulo_ja) return obra.titulo_ja.trim()
   return obra.titulo ? formatoTitulo(obra.titulo) : 'Obra en Exhibición'
 }
 
@@ -520,12 +527,19 @@ const traducciones = {
     artDesc: 'Descubre creaciones únicas de artistas contemporáneos que habitan los históricos pasillos del Palacio.',
     btnMoreArt: 'Ver más obras',
     by: 'Por',
+    anonymousAuthor: 'Autor Anónimo',
+    collectionLabel: 'Colección',
+    paintingLabel: 'Pintura',
+    sculptureLabel: 'Escultura',
     detailsBtn: 'Ver obra',
     // Gastronomía
     gastroBadge: 'Piso 5 • Zona Gastronómica',
     gastroTitle: 'Sabores en las Alturas',
     gastroDesc: 'Una cuidada propuesta culinaria que reúne café artesanal, delicias del mar y cócteles de autor con vista al corazón de Medellín.',
     btnMoreGastro: 'Saber más',
+    tagCafe: 'Cafetería Artesanal',
+    tagRestaurant: 'Restaurante & Bar',
+    tagRooftop: 'Terraza Rooftop',
     descCafe: 'Café de especialidad colombiano, repostería exclusiva y un refugio de calma en el centro.',
     descPescado: 'El auténtico sabor del mar, mariscos frescos y cocina ejecutiva de primer nivel.',
     descSky: 'Cócteles de autor, terraza al aire libre y la vista más emblemática de la ciudad.',
@@ -536,6 +550,10 @@ const traducciones = {
     eventsCardBadge: 'Último Jueves del Mes • 6:00 PM a 12:00 AM',
     eventsCardHeading: 'La Noche de Galerías',
     eventsCardText: 'Cada último jueves de mes, el Palacio Nacional extiende su horario habitual hasta la medianoche en el Piso 5. Una noche de bohemia artística donde se rinde homenaje a los mecenas, se sortean pinturas originales en vivo y se disfruta de música en directo y gastronomía.',
+    floor5Badge: '📍 Piso 5',
+    extendedHoursLabel: 'Horario Extendido',
+    untilMidnightLabel: 'Hasta las 12 de la Noche',
+    freeEntryLabel: 'Entrada 100% Libre y Gratuita',
     eventsPillar1Title: 'Condecoraciones al Arte',
     eventsPillar1Desc: 'Reconocimiento solemne a quienes apoyan la cultura.',
     eventsPillar2Title: 'Sorteo de Pinturas',
@@ -560,12 +578,19 @@ const traducciones = {
     artDesc: 'Discover unique creations by contemporary artists inhabiting the historic halls of the Palace.',
     btnMoreArt: 'View more artworks',
     by: 'By',
+    anonymousAuthor: 'Anonymous Artist',
+    collectionLabel: 'Collection',
+    paintingLabel: 'Painting',
+    sculptureLabel: 'Sculpture',
     detailsBtn: 'View artwork',
     // Gastronomía
     gastroBadge: '5th Floor • Gastronomic Area',
     gastroTitle: 'Flavors Above the City',
     gastroDesc: 'A curated culinary experience bringing together artisanal coffee, ocean delicacies, and signature cocktails overlooking Medellin.',
     btnMoreGastro: 'Learn more',
+    tagCafe: 'Artisan Coffee Shop',
+    tagRestaurant: 'Restaurant & Bar',
+    tagRooftop: 'Rooftop Terrace',
     descCafe: 'Colombian specialty coffee, exclusive pastries, and a peaceful haven in downtown.',
     descPescado: 'The authentic taste of the sea, fresh seafood, and top-tier executive cuisine.',
     descSky: 'Signature cocktails, open-air terrace, and the city\'s most iconic panoramic view.',
@@ -576,6 +601,10 @@ const traducciones = {
     eventsCardBadge: 'Last Thursday of the Month • 6:00 PM to 12:00 AM',
     eventsCardHeading: 'Gallery Night (Noche de Galerías)',
     eventsCardText: 'Every last Thursday of the month, Palacio Nacional extends its schedule until midnight on Floor 5. An artistic evening honoring cultural patrons, featuring live original painting giveaways, live music, and rooftop dining.',
+    floor5Badge: '📍 5th Floor',
+    extendedHoursLabel: 'Extended Hours',
+    untilMidnightLabel: 'Open Until Midnight',
+    freeEntryLabel: '100% Free Admission',
     eventsPillar1Title: 'Cultural Honors',
     eventsPillar1Desc: 'Solemn recognition to arts benefactors and patrons.',
     eventsPillar2Title: 'Painting Giveaways',
@@ -600,12 +629,19 @@ const traducciones = {
     artDesc: 'Découvrez les créations uniques d\'artistes contemporains qui animent les couloirs historiques du Palais.',
     btnMoreArt: 'Voir plus d\'œuvres',
     by: 'Par',
+    anonymousAuthor: 'Artiste Anonyme',
+    collectionLabel: 'Collection',
+    paintingLabel: 'Peinture',
+    sculptureLabel: 'Sculpture',
     detailsBtn: 'Voir l\'œuvre',
     // Gastronomía
     gastroBadge: '5ème Étage • Zone Gastronomique',
     gastroTitle: 'Saveurs sur les Hauteurs',
     gastroDesc: 'Une expérience culinaire raffinée réunissant café artisanal, délices de la mer et cocktails signature au cœur de Medellín.',
     btnMoreGastro: 'En savoir plus',
+    tagCafe: 'Café Artisanal',
+    tagRestaurant: 'Restaurant & Bar',
+    tagRooftop: 'Terrasse Rooftop',
     descCafe: 'Café de spécialité colombien, pâtisserie exclusive et havre de paix au centre-ville.',
     descPescado: 'Le goût authentique de la mer, fruits de mer frais et cuisine de haute volée.',
     descSky: 'Cocktails signature, terrasse à ciel ouvert et vue panoramique emblématique.',
@@ -616,6 +652,10 @@ const traducciones = {
     eventsCardBadge: 'Dernier Jeudi du Mois • 18h00 à 00h00',
     eventsCardHeading: 'La Nuit des Galeries',
     eventsCardText: 'Chaque dernier jeudi du mois, le Palacio Nacional prolonge ses horaires jusqu\'à minuit au 5e étage. Une soirée artistique rendant hommage aux mécènes, avec tirage au sort de peintures originales, musique en direct et gastronomie.',
+    floor5Badge: '📍 5ème Étage',
+    extendedHoursLabel: 'Horaires Prolongés',
+    untilMidnightLabel: 'Ouvert jusqu\'à Minuit',
+    freeEntryLabel: 'Entrée 100 % Libre et Gratuite',
     eventsPillar1Title: 'Mérite Culturel',
     eventsPillar1Desc: 'Hommage solennel aux bienfaiteurs de la création.',
     eventsPillar2Title: 'Tirage de Peintures',
@@ -640,12 +680,19 @@ const traducciones = {
     artDesc: '宮殿の歴史的な回廊を彩る現代アーティストの個性豊かな作品の数々。',
     btnMoreArt: 'もっと作品を見る',
     by: '作',
+    anonymousAuthor: '作者不詳',
+    collectionLabel: 'コレクション',
+    paintingLabel: '絵画',
+    sculptureLabel: '彫刻',
     detailsBtn: '詳細を見る',
     // Gastronomía
     gastroBadge: '5階 • ガストロノミーエリア',
     gastroTitle: '高台の味覚',
     gastroDesc: '職人技のコーヒー、新鮮なシーフード、メデジンの中心街を望むシグネチャーカクテルをご堪能ください。',
     btnMoreGastro: '詳細はこちら',
+    tagCafe: '職人焙煎カフェ',
+    tagRestaurant: 'レストラン＆バー',
+    tagRooftop: 'ルーフトップテラス',
     descCafe: 'コロンビア特選コーヒー、手作りスイーツ、都心の静寂な隠れ家。',
     descPescado: '海の本格的な風味、新鮮な魚介類、最高峰の料理。',
     descSky: '特製カクテル、オープンエアテラス、市内随一のパノラマビュー。',
@@ -656,6 +703,10 @@ const traducciones = {
     eventsCardBadge: '毎月最終木曜日 • 午後6:00 ～ 深夜12:00',
     eventsCardHeading: 'ギャラリー・ナイト（Noche de Galerias）',
     eventsCardText: '毎月最終木曜日、メデジン国立宮殿は5階フロアで深夜12時まで開館時間を特別延長します。芸術支援者への叙勲式、本物の絵画作品が当たる生抽選会、ピアノ生演奏やDJセット、そしてテラスでの美食をお楽しみいただけます。',
+    floor5Badge: '📍 5階フロア',
+    extendedHoursLabel: '特別延長営業',
+    untilMidnightLabel: '深夜12時まで開館',
+    freeEntryLabel: '入場完全無料',
     eventsPillar1Title: '文化功労者への顕彰',
     eventsPillar1Desc: '芸術の振興に尽力した支援者を称える叙勲式。',
     eventsPillar2Title: '絵画作品の生抽選会',
@@ -725,10 +776,10 @@ const scrollHaciaGaleria = () => {
   animacionId = requestAnimationFrame(animar)
 }
 
-// === 4. SCHEMA LOCAL BUSINESS (Optimizando para Google Maps y Búsquedas) ===
+// === 4. SCHEMA LOCAL BUSINESS UNIFICADO (Google Maps y Búsquedas) ===
 useHead({
   link: [
-    { rel: "canonical", href: "https://palacionacionalmedellin.com/" }
+    { rel: 'canonical', href: 'https://palacionacionalmedellin.com/' }
   ],
   script: [
     {
@@ -736,26 +787,63 @@ useHead({
       innerHTML: JSON.stringify({
         "@context": "https://schema.org",
         "@type": "TouristAttraction",
+        "@id": "https://palacionacionalmedellin.com/#monumento",
         "name": "Palacio Nacional Medellín",
+        "alternateName": "Monumento Histórico y Cultural Palacio Nacional",
         "description": "Monumento histórico en Medellín dedicado a la exhibición de arte contemporáneo, la preservación de la historia y la alta gastronomía.",
         "url": "https://palacionacionalmedellin.com/",
+        "image": "https://palacionacionalmedellin.com/logon.png",
         "logo": "https://palacionacionalmedellin.com/logon.png",
+        "telephone": "+573116390177",
         "address": {
           "@type": "PostalAddress",
           "streetAddress": "Carrera 52 # 48-45",
           "addressLocality": "Medellín",
           "addressRegion": "Antioquia",
+          "postalCode": "050015",
           "addressCountry": "CO"
         },
+        "geo": {
+          "@type": "GeoCoordinates",
+          "latitude": 6.25184,
+          "longitude": -75.56359
+        },
         "hasMap": "https://www.google.com/maps?cid=14092102146313754178",
+        "contactPoint": {
+          "@type": "ContactPoint",
+          "contactType": "customer service",
+          "url": "https://wa.me/573116390177",
+          "availableLanguage": ["Spanish", "English", "French", "Japanese"]
+        },
         "department": [
           {
             "@type": "ArtGallery",
-            "name": "Galería de Arte Palacio Nacional"
+            "name": "Galería de Arte Palacio Nacional",
+            "url": "https://palacionacionalmedellin.com/exposiciones",
+            "description": "Exposiciones y venta de obras de arte, esculturas y pinturas en Medellín."
           },
           {
             "@type": "FoodEstablishment",
-            "name": "Zona Gastronómica"
+            "name": "Zona Gastronómica Palacio Nacional",
+            "url": "https://palacionacionalmedellin.com/homegastro",
+            "description": "La mejor oferta gastronómica en el centro de Medellín.",
+            "department": [
+              {
+                "@type": "BarOrPub",
+                "name": "Sky Bar Medellín",
+                "url": "https://palacionacionalmedellin.com/gastronomia/sky-bar"
+              },
+              {
+                "@type": "CafeOrCoffeeShop",
+                "name": "Chao Café",
+                "url": "https://palacionacionalmedellin.com/gastronomia/chao-cafe"
+              },
+              {
+                "@type": "Restaurant",
+                "name": "Chao Pescao",
+                "url": "https://palacionacionalmedellin.com/gastronomia/chao-pescado"
+              }
+            ]
           }
         ]
       })
@@ -768,6 +856,11 @@ useHead({
 html {
   scroll-behavior: smooth;
 }
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
 </style>
 
 <style scoped>
@@ -778,6 +871,15 @@ html {
 .animate-fade-in {
   opacity: 0;
   animation: fadeIn 1.2s ease-in forwards 0.3s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-in-down,
+  .animate-fade-in {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
 }
 
 @keyframes fadeInDown {

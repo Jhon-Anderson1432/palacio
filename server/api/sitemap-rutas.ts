@@ -1,4 +1,5 @@
 import { serverSupabaseClient } from '#supabase/server'
+import { extraerLocalesGastronomiaValidos, LOCALES_GASTRONOMIA } from '~/utils/seguridadInput'
 
 export default defineEventHandler(async (event) => {
   // Inicializamos el cliente de Supabase seguro del lado del servidor
@@ -14,17 +15,24 @@ export default defineEventHandler(async (event) => {
     // ==========================================
 
     // ==========================================
-    // 1. EXTRAER LOCALES GASTRONÓMICOS
+    // 1. EXTRAER LOCALES GASTRONÓMICOS INDIVIDUALES
     // ==========================================
-    // Traemos la columna 'local' para saber qué restaurantes están activos
     const { data: menu } = await supabase
       .from('menu_gastronomia')
       .select('local')
 
     if (menu) {
-      // Como los locales se repiten por cada plato, extraemos solo los nombres únicos (ej: 'sky-bar', 'chao-pescado')
-      const localesUnicos = [...new Set(menu.map(item => item.local))]
-      
+      const conjuntoLocales = new Set<string>()
+      for (const item of menu) {
+        for (const slug of extraerLocalesGastronomiaValidos(item?.local)) {
+          conjuntoLocales.add(slug)
+        }
+      }
+
+      const localesUnicos = [...conjuntoLocales].sort(
+        (a, b) => LOCALES_GASTRONOMIA.indexOf(a) - LOCALES_GASTRONOMIA.indexOf(b)
+      )
+
       localesUnicos.forEach((local) => {
         rutas.push({
           loc: `/gastronomia/${local}`,

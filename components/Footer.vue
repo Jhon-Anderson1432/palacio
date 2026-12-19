@@ -12,6 +12,9 @@
           <NuxtImg 
             src="/logon.png" 
             alt="Logo oficial del Palacio Nacional Medellín" 
+            width="500"
+            height="500"
+            decoding="async"
             class="w-36 object-contain drop-shadow-[0_0_15px_rgba(212,175,55,0.2)]"
             itemprop="logo"
             loading="lazy"
@@ -87,7 +90,7 @@
         </div>
       </div>
 
-      <div class="mt-10 pt-6 border-t border-white/10 flex flex-col md:flex-row items-center justify-between gap-5 text-[10px] text-gray-500">
+      <div class="mt-10 pt-6 border-t border-white/10 flex flex-col md:flex-row items-center justify-between gap-5 text-[10px] text-neutral-400">
         <p>{{ t.rights }}</p>
         <div class="flex items-center gap-5">
           <NuxtLink to="/proximamente" class="hover:text-white transition-colors text-center focus:outline-none">{{ t.terms }}</NuxtLink>
@@ -106,7 +109,7 @@
 
 <script setup>
 // ESTADO GLOBAL SSR NUXT 3
-const idiomaGlobal = useState('idiomaGlobal', () => 'es')
+const idiomaGlobal = useIdiomaGlobal()
 
 const TRADUCCIONES = {
   es: {
@@ -132,16 +135,16 @@ const TRADUCCIONES = {
     explore: 'Explorer', history: 'Notre Histoire', collections: 'Collections', events: 'Nos Événements', locations: 'Sites', galleries: 'Galeries', faq: 'FAQ', contact: 'Contact',
     contactTitle: 'Contact', address: 'Cra. 52 #48-45, La Candelaria, Medellín',
     whatsappAria: 'Écrire au Palacio Nacional sur WhatsApp',
-    hoursTitle: 'Horaires', hours: 'Tous les jours: 9.00 AM–7.00 PM',
+    hoursTitle: 'Horaires', hours: 'Tous les jours : 9 h 00 – 19 h 00',
     rights: 'Copyright © Palacio Nacional, Tous droits réservés.',
     terms: 'Termes & conditions | Politique de confidentialité | Conditions d\'utilisation'
   },
   ja: {
     desc: 'メデジンで最も象徴的な建築の宝物の一つへようこそ。1933年にオープンし、ベルギーの建築家アグスティン・ゴーヴァルツによって設計されました。',
     explore: '探索', history: '私たちの歴史', collections: 'コレクション', events: 'イベント', locations: '拠点', galleries: 'ギャラリー', faq: 'よくある質問', contact: '連絡先',
-    contactTitle: '連絡先', address: 'Cra. 52 #48-45, La Candelaria, Medellín',
+    contactTitle: '連絡先', address: 'メデジン、ラ・カンデラリア地区 Cra. 52 #48-45',
     whatsappAria: 'WhatsAppでPalacio Nacionalにメッセージを送る',
-    hoursTitle: '営業時間', hours: '毎日: 9.00 AM–7.00 PM',
+    hoursTitle: '営業時間', hours: '毎日: 9:00〜19:00',
     rights: '著作権 © Palacio Nacional、無断複写・転載を禁じます。',
     terms: '利用規約 | プライバシーポリシー | 利用条件'
   }
@@ -154,36 +157,6 @@ const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 }
-
-// === SEO SSR NUXT 3 (Schema Entity Inyectado en el Servidor) ===
-useHead({
-  script: [
-    {
-      type: 'application/ld+json',
-      innerHTML: JSON.stringify({
-        "@context": "https://schema.org",
-        "@type": "TouristAttraction",
-        "name": "Palacio Nacional Medellín",
-        "description": "Joya arquitectónica e histórica de Medellín, con galerías de arte, locales comerciales y una variada oferta gastronómica.",
-        "image": "https://palacionacionalmedellin.com/logon.png",
-        "url": "https://palacionacionalmedellin.com/",
-        "address": {
-          "@type": "PostalAddress",
-          "streetAddress": "Cra. 52 #48-45, La Candelaria",
-          "addressLocality": "Medellín",
-          "addressRegion": "Antioquia",
-          "addressCountry": "CO"
-        },
-        "contactPoint": {
-          "@type": "ContactPoint",
-          "contactType": "customer service",
-          "url": "https://wa.me/573116390177",
-          "availableLanguage": ["Spanish", "English", "French", "Japanese"]
-        }
-      })
-    }
-  ]
-})
 </script>
 
 <style scoped>

@@ -38,6 +38,7 @@ export default defineNuxtConfig({
     '/preguntas-frecuentes': { redirect: { to: '/faq', statusCode: 301 } },
 
     // ── CACHÉ SWR PARA PÁGINAS PÚBLICAS Stale-While-Revalidate: sirve la versión cacheada al instante y revalida en segundo plano tras expirar
+    '/': { swr: 300 },
     '/exposiciones': { swr: 1800 },
     '/gastronomia/**': { swr: 7200 },
     '/homegastro': { swr: 7200 },
@@ -53,6 +54,7 @@ export default defineNuxtConfig({
     '/login-meseras': { index: false },
     '/vigilante-scan': { index: false },
     '/confirm': { index: false },
+    '/proximamente': { index: false },
     '/api/**': { index: false }, // Oculta todos los endpoints de datos crudos
     // LA SOLUCIÓN A LOS 380 TENTÁCULOS: Bloqueo a nivel de cabecera HTTP
     '/DetalleObra/**': {
@@ -75,6 +77,7 @@ export default defineNuxtConfig({
       '/login-meseras',
       '/vigilante-scan',
       '/confirm',
+      '/proximamente',
       '/DetalleObra/**'
     ]
   },
@@ -90,8 +93,7 @@ export default defineNuxtConfig({
       '/login-meseras',
       '/vigilante-scan',
       '/confirm',
-      '/api',
-      '/DetalleObra/**'
+      '/api'
     ],
   },
 
@@ -110,9 +112,7 @@ export default defineNuxtConfig({
       htmlAttrs: {
         lang: 'es-CO'
       },
-      // El '%s' es el comodín dinámico. Nuxt lo reemplaza por el título de la página interna.
-      titleTemplate: '%s | Palacio Nacional Medellín',
-      // SEO PURGADO: Removido "Moda"
+      // Título base por defecto (cada página define su propio título completo sin duplicar sufijo)
       title: 'Palacio Nacional Medellín | Arte, Historia y Gastronomía',
       meta: [
         { charset: 'UTF-8' },
@@ -127,96 +127,26 @@ export default defineNuxtConfig({
         { name: 'geo.region', content: 'CO-ANT' },
         { name: 'geo.placename', content: 'Medellín' },
 
-        // TEXTOS LIMPIOS: Sin rastros de "centro comercial" o "moda urbana"
         { name: 'description', content: 'Visita el histórico Palacio Nacional en el centro de Medellín. El destino definitivo donde convergen galerías de arte, historia patrimonial y la mejor gastronomía (Chao Cafe, Chao Pescao y Sky Bar).' },
-        { name: 'keywords', content: 'Palacio Nacional Medellin, galerias de arte Medellin, monumento historico medellin, restaurantes centro Medellin, rooftop Medellin, Chao Pescao, Sky Bar, Chao Cafe, historia de medellin' },
 
-        // Red de Seguridad Open Graph (WhatsApp, Facebook, LinkedIn)
+        // Red de Seguridad Open Graph base (cada ruta pública define sus propios og:url, og:title y og:description)
         { property: 'og:site_name', content: 'Palacio Nacional Medellín' },
         { property: 'og:type', content: 'website' },
         { property: 'og:locale', content: 'es_CO' },
-        { property: 'og:url', content: 'https://palacionacionalmedellin.com/' },
-        { property: 'og:title', content: 'Palacio Nacional Medellín | Arte, Historia y Gastronomía' },
-        { property: 'og:description', content: 'Visita el histórico Palacio Nacional. Arte, cultura y la mejor experiencia gastronómica en un solo monumento histórico.' },
         { property: 'og:image', content: 'https://palacionacionalmedellin.com/logon.png' },
         { property: 'og:image:width', content: '1200' },
         { property: 'og:image:height', content: '630' },
 
-        // Red de Seguridad Twitter Cards (X)
+        // Red de Seguridad Twitter Cards (X) base
         { name: 'twitter:card', content: 'summary_large_image' },
         { name: 'twitter:site', content: '@PalacioNacional' },
-        { name: 'twitter:title', content: 'Palacio Nacional Medellín' },
-        { name: 'twitter:description', content: 'El destino definitivo donde convergen galerías de arte, historia patrimonial y gastronomía.' },
         { name: 'twitter:image', content: 'https://palacionacionalmedellin.com/logon.png' }
       ],
       link: [
-        // Canonicalización base para evitar contenido duplicado en la raíz
-        { rel: 'canonical', href: 'https://palacionacionalmedellin.com' },
         { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
         { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' },
         { rel: 'stylesheet', href: 'https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&display=swap' },
         { rel: 'icon', type: 'image/png', href: '/logon.png' }
-      ],
-      script: [
-        {
-          type: 'application/ld+json',
-          // SCHEMA CORREGIDO: De "ShoppingCenter" a "TouristAttraction"
-          innerHTML: JSON.stringify({
-            "@context": "https://schema.org",
-            "@type": "TouristAttraction",
-            "@id": "https://palacionacionalmedellin.com/#monumento",
-            "name": "Palacio Nacional Medellín",
-            "alternateName": "Monumento Histórico y Cultural Palacio Nacional",
-            "url": "https://palacionacionalmedellin.com/",
-            "description": "Monumento histórico en el centro de Medellín. Convergencia de arte, gastronomía e historia.",
-            "image": "https://palacionacionalmedellin.com/logon.png",
-            "telephone": "+573116390177",
-            "address": {
-              "@type": "PostalAddress",
-              "streetAddress": "Carrera 52 # 48-45",
-              "addressLocality": "Medellín",
-              "addressRegion": "Antioquia",
-              "postalCode": "050010",
-              "addressCountry": "CO"
-            },
-            "geo": {
-              "@type": "GeoCoordinates",
-              "latitude": 6.25184,
-              "longitude": -75.56359
-            },
-            "department": [
-              {
-                "@type": "ArtGallery",
-                "name": "Galería de Arte Palacio Nacional",
-                "url": "https://palacionacionalmedellin.com/exposiciones",
-                "description": "Exposiciones y venta de obras de arte, esculturas y pinturas en Medellín."
-              },
-              {
-                "@type": "FoodEstablishment",
-                "name": "Zona Gastronómica Palacio Nacional",
-                "url": "https://palacionacionalmedellin.com/homegastro",
-                "description": "La mejor oferta gastronómica en el centro de Medellín.",
-                "department": [
-                  {
-                    "@type": "BarOrPub",
-                    "name": "Sky Bar Medellín",
-                    "url": "https://palacionacionalmedellin.com/gastronomia/sky-bar"
-                  },
-                  {
-                    "@type": "CafeOrCoffeeShop",
-                    "name": "Chao Cafe",
-                    "url": "https://palacionacionalmedellin.com/gastronomia/chao-cafe"
-                  },
-                  {
-                    "@type": "Restaurant",
-                    "name": "Chao Pescao",
-                    "url": "https://palacionacionalmedellin.com/gastronomia/chao-pescado"
-                  }
-                ]
-              }
-            ]
-          })
-        }
       ]
     }
   }

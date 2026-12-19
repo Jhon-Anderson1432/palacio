@@ -128,13 +128,23 @@
           <p class="text-xs text-emerald-300 leading-relaxed">
             ✓ {{ envioConfirmado === 'whatsapp' ? t.successWhatsapp : t.successEmail }}
           </p>
-          <button
-            type="button"
-            @click="limpiarFormulario"
-            class="text-[11px] uppercase tracking-widest font-bold text-white/80 hover:text-white underline whitespace-nowrap self-start sm:self-center"
-          >
-            {{ t.clearBtn }}
-          </button>
+          <div class="flex flex-wrap items-center gap-3 self-start sm:self-center">
+            <button
+              v-if="envioConfirmado === 'email'"
+              type="button"
+              @click="copiarCorreoFallback"
+              class="text-[11px] uppercase tracking-widest font-bold text-[#D4AF37] hover:text-white underline whitespace-nowrap"
+            >
+              {{ correoCopiado ? etiquetaCopiar.copiado : etiquetaCopiar.copiar }}
+            </button>
+            <button
+              type="button"
+              @click="limpiarFormulario"
+              class="text-[11px] uppercase tracking-widest font-bold text-white/80 hover:text-white underline whitespace-nowrap"
+            >
+              {{ t.clearBtn }}
+            </button>
+          </div>
         </div>
 
         <!-- Botones Duales de Envío -->
@@ -187,6 +197,23 @@ const motivoSeleccionado = ref('visita')
 const form = ref({ nombre: '', email: '', mensaje: '' })
 const errores = ref({ nombre: '', email: '', mensaje: '' })
 const envioConfirmado = ref('')
+const correoCopiado = ref(false)
+
+const idiomaGlobal = useIdiomaGlobal()
+const TEXTOS_COPIA_CORREO = {
+  es: { copiar: 'Copiar ccpalacional@gmail.com', copiado: '✓ Correo copiado' },
+  en: { copiar: 'Copy ccpalacional@gmail.com', copiado: '✓ Email copied' },
+  fr: { copiar: 'Copier ccpalacional@gmail.com', copiado: '✓ E-mail copié' },
+  ja: { copiar: 'ccpalacional@gmail.com をコピー', copiado: '✓ コピーしました' }
+}
+const etiquetaCopiar = computed(() => TEXTOS_COPIA_CORREO[idiomaGlobal.value] || TEXTOS_COPIA_CORREO.es)
+
+watch(() => props.t, () => {
+  if (errores.value.nombre) errores.value.nombre = props.t.errName
+  if (errores.value.email) errores.value.email = props.t.errEmail
+  if (errores.value.mensaje) errores.value.mensaje = props.t.errMsg
+  correoCopiado.value = false
+})
 
 const seleccionarMotivo = (id) => {
   motivoSeleccionado.value = id
@@ -265,13 +292,25 @@ const enviarPorCorreo = () => {
   const { asuntoCorreo, cuerpoCorreo } = construirMensajeEstructurado()
   const mailtoUrl = `mailto:ccpalacional@gmail.com?subject=${encodeURIComponent(asuntoCorreo)}&body=${encodeURIComponent(cuerpoCorreo)}`
   window.location.href = mailtoUrl
+  correoCopiado.value = false
   envioConfirmado.value = 'email'
+}
+
+const copiarCorreoFallback = async () => {
+  if (!import.meta.client || !navigator?.clipboard?.writeText) return
+  try {
+    await navigator.clipboard.writeText('ccpalacional@gmail.com')
+    correoCopiado.value = true
+  } catch {
+    correoCopiado.value = false
+  }
 }
 
 const limpiarFormulario = () => {
   form.value = { nombre: '', email: '', mensaje: '' }
   errores.value = { nombre: '', email: '', mensaje: '' }
   envioConfirmado.value = ''
+  correoCopiado.value = false
 }
 </script>
 

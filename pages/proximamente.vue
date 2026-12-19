@@ -10,7 +10,7 @@
     <Navbar :fondoTranslucido="true" />
 
     <!-- Contenido principal -->
-    <section class="flex-1 flex items-center justify-center px-4 py-20 relative z-10">
+    <section class="flex-1 flex items-center justify-center px-4 pt-28 pb-20 relative z-10">
       <div class="w-full max-w-lg text-center animate-fade-in">
 
         <!-- Logo -->
@@ -37,7 +37,7 @@
           </h1>
 
           <!-- Subtítulo -->
-          <p class="text-xs text-neutral-500 uppercase tracking-[0.3em] font-bold mb-8">
+          <p class="text-xs text-neutral-400 uppercase tracking-[0.3em] font-bold mb-8">
             {{ t.subtitle }}
           </p>
 
@@ -64,7 +64,7 @@
         </div>
 
         <!-- Nota al pie -->
-        <p class="mt-8 text-[10px] text-neutral-600 font-light tracking-wide">
+        <p class="mt-8 text-[10px] text-neutral-400 font-light tracking-wide">
           {{ t.footnote }}
         </p>
       </div>

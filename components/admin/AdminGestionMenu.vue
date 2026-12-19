@@ -314,7 +314,11 @@ const formGastro = ref({
 
 const fetchGastronomia = async () => {
   cargandoGastro.value = true
-  let query = supabase.from('menu_gastronomia').select('*').order('created_at', { ascending: false }).limit(10000)
+  let query = supabase
+    .from('menu_gastronomia')
+    .select('id, local, categoria, subcategoria, precio, etiqueta, nombre, descripcion, nombre_en, descripcion_en, nombre_fr, descripcion_fr, nombre_ja, descripcion_ja, created_at')
+    .order('created_at', { ascending: false })
+    .limit(10000)
 
   if (props.rolUsuario === 'admin_cafe' && props.localAsignado) {
     const localValido = validarLocalPermitido(props.localAsignado)

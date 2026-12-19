@@ -19,7 +19,7 @@
           </button>
         </div>
         <span class="text-[9px] uppercase tracking-widest text-neutral-500 mt-1">
-          {{ rolUsuario.replace('_', ' ') }} <span v-if="localAsignado">({{ localAsignado }})</span>
+          {{ rolUsuario ? rolUsuario.replace('_', ' ') : 'Verificando...' }} <span v-if="localAsignado">({{ localAsignado }})</span>
         </span>
       </div>
 
@@ -97,8 +97,14 @@
 
       <!-- Vistas dinámicas por pestaña con carga bajo demanda -->
       <div class="p-3 sm:p-4 md:p-8 lg:p-12 overflow-y-auto w-full min-w-0 max-w-full">
+        <div v-if="verificandoAcceso || !pestañaActiva"
+          class="flex flex-col items-center justify-center py-24 text-[#D4AF37] gap-3">
+          <div class="animate-spin rounded-full h-8 w-8 border-2 border-current border-t-transparent"></div>
+          <span class="text-[10px] uppercase tracking-[0.25em] font-bold">Verificando permisos...</span>
+        </div>
+
         <AdminCajaPos
-          v-if="pestañaActiva === 'caja'"
+          v-else-if="pestañaActiva === 'caja'"
           ref="cajaRef"
           :rolUsuario="rolUsuario"
           :localAsignado="localAsignado"
@@ -147,23 +153,28 @@ definePageMeta({
 })
 
 import AdminHeader from '~/components/admin/AdminHeader.vue'
-import AdminInventarioArte from '~/components/admin/AdminInventarioArte.vue'
-import AdminMetricasArte from '~/components/admin/AdminMetricasArte.vue'
-import AdminCajaPos from '~/components/admin/AdminCajaPos.vue'
-import AdminMetricasPos from '~/components/admin/AdminMetricasPos.vue'
-import AdminGestionMenu from '~/components/admin/AdminGestionMenu.vue'
-import AdminSeguridad from '~/components/admin/AdminSeguridad.vue'
+
+// Carga diferida de pestañas para que cada rol descargue solo el código de su módulo
+const AdminInventarioArte = defineAsyncComponent(() => import('~/components/admin/AdminInventarioArte.vue'))
+const AdminMetricasArte = defineAsyncComponent(() => import('~/components/admin/AdminMetricasArte.vue'))
+const AdminCajaPos = defineAsyncComponent(() => import('~/components/admin/AdminCajaPos.vue'))
+const AdminMetricasPos = defineAsyncComponent(() => import('~/components/admin/AdminMetricasPos.vue'))
+const AdminGestionMenu = defineAsyncComponent(() => import('~/components/admin/AdminGestionMenu.vue'))
+const AdminSeguridad = defineAsyncComponent(() => import('~/components/admin/AdminSeguridad.vue'))
 
 const router = useRouter()
 const supabase = useSupabaseClient()
 
-const pestañaActiva = ref('inventario')
+const ROLES_ADMIN_PERMITIDOS = ['superadmin', 'admin_galeria', 'asistente_galeria', 'admin_cafe', 'admin_seguridad']
+
+const pestañaActiva = ref('')
 const searchQuery = ref('')
 const menuAbierto = ref(false)
 const buscandoPorImagenAdmin = ref(false)
 const imagenBusquedaPreviewAdmin = ref('')
 
-const rolUsuario = ref('superadmin')
+const verificandoAcceso = ref(true)
+const rolUsuario = ref('')
 const localAsignado = ref(null)
 
 // Referencias a los componentes hijos para llamadas contextuales
@@ -189,21 +200,61 @@ const ejecutarRecarga = () => {
   }
 }
 
+const obraPendienteEditar = ref(null)
+
+watch(inventarioRef, (instancia) => {
+  if (instancia && obraPendienteEditar.value) {
+    const obra = obraPendienteEditar.value
+    obraPendienteEditar.value = null
+    instancia.openForm(obra)
+  }
+})
+
 const handleEditarObra = (obra) => {
   pestañaActiva.value = 'inventario'
   nextTick(() => {
-    inventarioRef.value?.openForm(obra)
+    if (inventarioRef.value?.openForm) {
+      inventarioRef.value.openForm(obra)
+    } else {
+      obraPendienteEditar.value = obra
+    }
   })
 }
 
 const cargarPerfilYDatos = async () => {
   if (import.meta.server) return
 
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) { router.push('/LoginAdmin'); return }
+  verificandoAcceso.value = true
+  try {
+    const { data: { user }, error: authError } = await supabase.auth.getUser()
+    if (authError || !user) {
+      await navigateTo('/LoginAdmin')
+      return
+    }
 
-  const { data: perfil } = await supabase.from('perfiles').select('*').eq('id', user.id).single()
-  if (perfil) {
+    const { data: perfil, error: perfilError } = await supabase
+      .from('perfiles')
+      .select('rol, local_asignado')
+      .eq('id', user.id)
+      .single()
+
+    if (perfilError || !perfil) {
+      await supabase.auth.signOut()
+      await navigateTo('/LoginAdmin')
+      return
+    }
+
+    if (perfil.rol === 'mesera' || perfil.rol === 'mesera_temporal') {
+      await navigateTo('/terminal-pos')
+      return
+    }
+
+    if (!ROLES_ADMIN_PERMITIDOS.includes(perfil.rol)) {
+      await supabase.auth.signOut()
+      await navigateTo('/LoginAdmin')
+      return
+    }
+
     rolUsuario.value = perfil.rol
     localAsignado.value = perfil.local_asignado
 
@@ -214,13 +265,16 @@ const cargarPerfilYDatos = async () => {
       tabInicial = 'seguridad'
     }
     cambiarPestaña(tabInicial)
-  } else {
-    cambiarPestaña('inventario')
+  } catch (err) {
+    console.error('Error verificando acceso administrativo:', err)
+    await navigateTo('/LoginAdmin')
+  } finally {
+    verificandoAcceso.value = false
   }
 }
 
 const cerrarSesionAdmin = async () => {
-  await navigateTo('/loginadmin?logout=true')
+  await navigateTo('/LoginAdmin?logout=true')
 }
 
 onMounted(() => {

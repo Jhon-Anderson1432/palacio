@@ -140,8 +140,10 @@
             <!-- Ícono Chevron Giratorio -->
             <div 
               :class="[
-                'w-8 h-8 rounded-full border border-white/10 flex items-center justify-center text-xs text-[#D4AF37] transition-transform duration-300 flex-shrink-0 mt-1 bg-black/40',
-                preguntaAbiertaId === item.id ? 'rotate-180 bg-[#D4AF37] text-black border-[#D4AF37]' : 'group-hover:border-[#D4AF37]/40'
+                'w-8 h-8 rounded-full border flex items-center justify-center text-xs transition-transform duration-300 flex-shrink-0 mt-1',
+                preguntaAbiertaId === item.id
+                  ? 'rotate-180 bg-[#D4AF37] text-black border-[#D4AF37]'
+                  : 'border-white/10 text-[#D4AF37] bg-black/40 group-hover:border-[#D4AF37]/40'
               ]"
               aria-hidden="true"
             >
@@ -155,7 +157,7 @@
             :id="`respuesta-${item.id}`"
             class="px-5 sm:px-6 pb-6 pt-1 text-neutral-300 text-xs sm:text-sm font-light leading-relaxed border-t border-white/5 animate-fade-in"
           >
-            <p v-html="item.respuesta" class="space-y-2"></p>
+            <p v-html="item.respuesta" @click="manejarEnlacesInternos" class="space-y-2"></p>
           </div>
         </div>
       </div>
@@ -665,6 +667,16 @@ const alternarPregunta = (id) => {
   preguntaAbiertaId.value = preguntaAbiertaId.value === id ? null : id
 }
 
+const manejarEnlacesInternos = (event) => {
+  const enlace = event.target?.closest?.('a')
+  if (!enlace) return
+  const href = enlace.getAttribute('href')
+  if (href && href.startsWith('/') && !href.startsWith('//')) {
+    event.preventDefault()
+    navigateTo(href)
+  }
+}
+
 const limpiarFiltros = () => {
   busquedaTexto.value = ''
   categoriaSeleccionada.value = 'todas'
@@ -681,7 +693,6 @@ onMounted(() => {
 useSeoMeta({
   title: 'Preguntas Frecuentes (FAQ) | Palacio Nacional Medellín',
   description: 'Respuestas oficiales sobre horarios de visita, entrada gratuita, cómo llegar en Metro, compra de obras de arte contemporáneo y restaurantes en el Palacio Nacional Medellín.',
-  canonical: 'https://palacionacionalmedellin.com/faq',
   robots: 'index, follow, max-image-preview:large, max-snippet:-1',
   
   // Open Graph
@@ -701,8 +712,9 @@ useSeoMeta({
 
 // Datos Estructurados Schema.org FAQPage (Rich Snippets con desplegables en Google)
 useHead(() => {
-  // Construir la lista de entidades Question y Answer para Google
-  const mainEntity = (BANCO_PREGUNTAS.es || []).map(p => ({
+  // Construir la lista de entidades Question y Answer según el idioma activo (respaldo 'es')
+  const listaPreguntasSeo = BANCO_PREGUNTAS[idiomaGlobal.value] || BANCO_PREGUNTAS.es || []
+  const mainEntity = listaPreguntasSeo.map(p => ({
     "@type": "Question",
     "name": p.pregunta,
     "acceptedAnswer": {

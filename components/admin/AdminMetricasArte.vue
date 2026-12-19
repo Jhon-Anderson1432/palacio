@@ -225,7 +225,7 @@ const cargarObrasDestacadas = async () => {
   try {
     const { data, error } = await supabase
       .from('obras')
-      .select('id, titulo, titulo_en, titulo_fr, titulo_ja, autor, precio, tecnica, medidas, medidas_en, medidas_fr, medidas_ja, tipo, imagen_1, imagen_2, imagen_3, visitas')
+      .select('id, titulo, titulo_en, autor, precio, tecnica, medidas, medidas_en, tipo, imagen_1, imagen_2, imagen_3, visitas')
       .gt('visitas', 0)
       .order('visitas', { ascending: false })
       .limit(3)
@@ -252,7 +252,7 @@ const inicializarFechaCobro = async () => {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return
 
-  const { data: perfil } = await supabase.from('perfiles').select('*').eq('id', user.id).single()
+  const { data: perfil } = await supabase.from('perfiles').select('fecha_inicio_cobro').eq('id', user.id).single()
   const fechaLocalStr = localStorage.getItem('fechaInicioCobroGaleria') || localStorage.getItem('fechaInicioCobro') || localStorage.getItem('fecha_inicio_cobro')
   const fechaLocal = fechaLocalStr ? new Date(fechaLocalStr) : null
 
@@ -282,9 +282,9 @@ const calcularEstadisticas = async () => {
     await inicializarFechaCobro()
 
     const [resTotal, resPinturas, resEsculturas] = await Promise.all([
-      supabase.from('obras').select('*', { count: 'exact', head: true }),
-      supabase.from('obras').select('*', { count: 'exact', head: true }).eq('tipo', 'Pintura'),
-      supabase.from('obras').select('*', { count: 'exact', head: true }).eq('tipo', 'Escultura')
+      supabase.from('obras').select('id', { count: 'exact', head: true }),
+      supabase.from('obras').select('id', { count: 'exact', head: true }).eq('tipo', 'Pintura'),
+      supabase.from('obras').select('id', { count: 'exact', head: true }).eq('tipo', 'Escultura')
     ])
     stats.total = resTotal.count ?? 0
     stats.pinturas = resPinturas.count ?? 0

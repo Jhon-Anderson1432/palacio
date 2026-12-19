@@ -15,6 +15,8 @@
         <NuxtImg 
           src="/logon.png" 
           alt="Palacio Nacional Medellín - Centro Cultural y Gastronómico" 
+          width="500"
+          height="500"
           class="w-48 md:w-64 mb-8 object-contain drop-shadow-[0_0_20px_rgba(212,175,55,0.4)]"
           preload
         />
@@ -36,13 +38,13 @@
           aria-label="Visitar el menú de Chao Café - Cafetería Artesanal en el Centro de Medellín"
         >
           <div class="w-28 h-28 md:w-40 md:h-40 mb-8 rounded-full border border-[#D4AF37]/20 bg-[#0a0a0a] p-4 flex items-center justify-center shadow-inner group-hover:border-[#D4AF37]/60 group-hover:bg-black transition-colors duration-500">
-            <NuxtImg src="/logonc.png" alt="Logo de Chao Café Artesanal" class="w-full h-full object-contain drop-shadow-md" loading="lazy" />
+            <NuxtImg src="/logonc.png" alt="Logo de Chao Café Artesanal" width="500" height="500" decoding="async" class="w-full h-full object-contain drop-shadow-md" loading="lazy" />
           </div>
           
           <h2 class="text-2xl md:text-3xl font-serif tracking-[0.15em] uppercase text-white group-hover:text-[#D4AF37] transition-colors drop-shadow-sm">
             Chao Cafe
           </h2>
-          <p class="text-[10px] md:text-xs tracking-[0.2em] text-neutral-500 mt-3 uppercase font-bold group-hover:text-neutral-300 transition-colors">
+          <p class="text-[10px] md:text-xs tracking-[0.2em] text-neutral-400 mt-3 uppercase font-bold group-hover:text-neutral-200 transition-colors">
             {{ t.descCafe }}
           </p>
         </NuxtLink>
@@ -53,13 +55,13 @@
           aria-label="Visitar el menú de Chao Pescao - Restaurante y Bar en el Centro de Medellín"
         >
           <div class="w-28 h-28 md:w-40 md:h-40 mb-8 rounded-full border border-[#D4AF37]/20 bg-[#0a0a0a] p-4 flex items-center justify-center shadow-inner group-hover:border-[#D4AF37]/60 group-hover:bg-black transition-colors duration-500">
-            <NuxtImg src="/logonp.png" alt="Logo de Chao Pescao Restaurante" class="w-full h-full object-contain drop-shadow-md" loading="lazy" />
+            <NuxtImg src="/logonp.png" alt="Logo de Chao Pescao Restaurante" width="500" height="500" decoding="async" class="w-full h-full object-contain drop-shadow-md" loading="lazy" />
           </div>
           
           <h2 class="text-2xl md:text-3xl font-serif tracking-[0.15em] uppercase text-white group-hover:text-[#D4AF37] transition-colors drop-shadow-sm">
             Chao Pescao
           </h2>
-          <p class="text-[10px] md:text-xs tracking-[0.2em] text-neutral-500 mt-3 uppercase font-bold group-hover:text-neutral-300 transition-colors">
+          <p class="text-[10px] md:text-xs tracking-[0.2em] text-neutral-400 mt-3 uppercase font-bold group-hover:text-neutral-200 transition-colors">
             {{ t.descPescado }}
           </p>
         </NuxtLink>
@@ -70,13 +72,13 @@
           aria-label="Visitar el menú de Sky Bar - Terraza y Cócteles de Autor en el Centro de Medellín"
         >
           <div class="w-28 h-28 md:w-40 md:h-40 mb-8 rounded-full border border-[#D4AF37]/20 bg-[#0a0a0a] p-4 flex items-center justify-center shadow-inner group-hover:border-[#D4AF37]/60 group-hover:bg-black transition-colors duration-500">
-           <NuxtImg src="/logons.png" alt="Logo de Sky Bar Café Medellín" class="w-full h-full object-contain drop-shadow-md" loading="lazy" />
+           <NuxtImg src="/logons.png" alt="Logo de Sky Bar Café Medellín" width="500" height="500" decoding="async" class="w-full h-full object-contain drop-shadow-md" loading="lazy" />
           </div>
           
           <h2 class="text-2xl md:text-3xl font-serif tracking-[0.15em] uppercase text-white group-hover:text-[#D4AF37] transition-colors drop-shadow-sm">
             Sky Bar
           </h2>
-          <p class="text-[10px] md:text-xs tracking-[0.2em] text-neutral-500 mt-3 uppercase font-bold group-hover:text-neutral-300 transition-colors">
+          <p class="text-[10px] md:text-xs tracking-[0.2em] text-neutral-400 mt-3 uppercase font-bold group-hover:text-neutral-200 transition-colors">
             {{ t.descSky }}
           </p>
         </NuxtLink>
@@ -89,19 +91,15 @@
 <script setup>
 // === 1. SEO REACTIVO EN NUXT 3 (MÁXIMO CTR Y CONVERSIÓN GASTRONÓMICA) ===
 useSeoMeta({
-  // Título ultra-optimizado (56 caracteres). Indica lugar exacto y oferta comercial.
   title: 'Restaurantes y Bares Centro Medellín | Palacio Nacional',
-  
-  // Descripción persuasiva con clara intención transaccional local (151 caracteres)
   description: 'Reserva tu mesa en la mejor zona gastronómica del centro de Medellín. Disfruta de café de especialidad, mariscos y cocteles en nuestro Rooftop Bar.',
-  
-  // Open Graph (Ideal para grupos de WhatsApp y redes sociales)
   ogTitle: '🍽️ Zona Gastronómica y Rooftop | Palacio Nacional Medellín',
   ogDescription: '¿Buscando dónde comer o tomar algo en el centro de Medellín? Descubre nuestro café artesanal, restaurante y rooftop bar. ¡Mira nuestros menús!',
+  ogUrl: 'https://palacionacionalmedellin.com/homegastro',
   ogImage: 'https://palacionacionalmedellin.com/logon.png',
-  
-  // Twitter Cards (X)
   twitterCard: 'summary_large_image',
+  twitterTitle: 'Restaurantes y Bares Centro Medellín | Palacio Nacional',
+  twitterDescription: 'Reserva tu mesa en la zona gastronómica del piso 5: café artesanal, restaurante y rooftop bar en el Palacio Nacional.',
 })
 
 // ESTADO GLOBAL SSR NUXT 3

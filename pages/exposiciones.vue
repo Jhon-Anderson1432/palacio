@@ -1,9 +1,9 @@
 <template>
-  <main
-    class="min-h-screen bg-neutral-950 text-white pt-24 px-4 sm:px-6 pb-20 overflow-x-hidden selection:bg-[#D4AF37] selection:text-black">
-
+  <div class="min-h-screen bg-neutral-950 text-white flex flex-col overflow-x-hidden selection:bg-[#D4AF37] selection:text-black">
     <!-- Navbar limpia e institucional (sin buscador en la barra) -->
     <Navbar />
+
+    <main class="flex-1 pt-24 px-4 sm:px-6 pb-20">
 
     <!-- Encabezado de la Galería -->
     <GaleriaHeader :t="t" />
@@ -56,11 +56,14 @@
       <p class="text-neutral-400 font-serif text-2xl italic">{{ t.noResults }}</p>
       <button @click="limpiarTodosLosFiltros"
         class="inline-flex items-center gap-2 px-6 py-3 bg-[#D4AF37] text-black uppercase tracking-widest text-xs font-bold rounded-full mt-4 hover:bg-white transition-all shadow-[0_0_15px_rgba(212,175,55,0.3)] focus:outline-none">
-        <span>Ver todas las obras</span>
+        <span>{{ t.viewAllBtn }}</span>
       </button>
     </div>
 
-  </main>
+    </main>
+
+    <Footer />
+  </div>
 </template>
 
 <script setup>
@@ -80,8 +83,11 @@ useSeoMeta({
   description: 'Visita la Galería de Arte Palacio Nacional en Medellín. Disfruta de nuestras exposiciones, museo y venta de pinturas y esculturas de artistas locales e internacionales.',
   ogTitle: '🖼️ Galería de Arte Palacio Nacional | Medellín',
   ogDescription: 'Descubre el epicentro del arte en Medellín. Exposiciones, museo y obras exclusivas en el histórico Palacio Nacional. ¡Planifica tu visita y explora la colección!',
+  ogUrl: 'https://palacionacionalmedellin.com/exposiciones',
   ogImage: 'https://palacionacionalmedellin.com/logon.png',
   twitterCard: 'summary_large_image',
+  twitterTitle: 'Galería de Arte Palacio Nacional | Exposiciones Medellín',
+  twitterDescription: 'Descubre el epicentro del arte en Medellín. Exposiciones, museo y obras exclusivas en el Palacio Nacional.',
 })
 
 const route = useRoute();
@@ -122,11 +128,14 @@ const traducciones = {
     syncing: 'Sincronizando galería...',
     paintingLabel: 'Pintura',
     sculptureLabel: 'Escultura',
+    collectionLabel: 'Colección',
     by: 'Por',
     techniqueLabel: 'Técnica',
     dimensionsLabel: 'Medidas',
     detailsBtn: 'Ver detalles',
+    noImage: 'Sin Imagen',
     noResults: 'No encontramos obras con estos parámetros.',
+    viewAllBtn: 'Ver todas las obras',
     priceLow: 'Menos de $1,000 USD',
     priceMed: '$1,000 - $5,000 USD',
     priceHigh: 'Más de $5,000 USD',
@@ -163,11 +172,14 @@ const traducciones = {
     syncing: 'Syncing gallery...',
     paintingLabel: 'Painting',
     sculptureLabel: 'Sculpture',
+    collectionLabel: 'Collection',
     by: 'By',
     techniqueLabel: 'Technique',
     dimensionsLabel: 'Dimensions',
     detailsBtn: 'View details',
+    noImage: 'No Image',
     noResults: 'No artworks found matching these parameters.',
+    viewAllBtn: 'View all artworks',
     priceLow: 'Under $1,000 USD',
     priceMed: '$1,000 - $5,000 USD',
     priceHigh: 'Over $5,000 USD',
@@ -204,11 +216,14 @@ const traducciones = {
     syncing: 'Synchronisation...',
     paintingLabel: 'Peinture',
     sculptureLabel: 'Sculpture',
+    collectionLabel: 'Collection',
     by: 'Par',
     techniqueLabel: 'Technique',
     dimensionsLabel: 'Dimensions',
     detailsBtn: 'Voir les détails',
+    noImage: 'Sans Image',
     noResults: 'Aucune œuvre trouvée.',
+    viewAllBtn: 'Voir toutes les œuvres',
     priceLow: 'Moins de 1 000 $ USD',
     priceMed: '1 000 $ - 5 000 $ USD',
     priceHigh: 'Plus de 5 000 $ USD',
@@ -245,11 +260,14 @@ const traducciones = {
     syncing: 'ギャラリーを同期中...',
     paintingLabel: '絵画',
     sculptureLabel: '彫刻',
+    collectionLabel: 'コレクション',
     by: '作',
     techniqueLabel: '手法',
     dimensionsLabel: '寸法',
     detailsBtn: '詳細を見る',
+    noImage: '画像なし',
     noResults: '条件に一致する作品はありません。',
+    viewAllBtn: 'すべての作品を見る',
     priceLow: '1,000 USD未満',
     priceMed: '1,000 - 5,000 USD',
     priceHigh: '5,000 USD以上',
@@ -277,7 +295,7 @@ const { data: obrasData, status } = await useAsyncData('obras-galeria', async ()
   try {
     const { data, error } = await supabase
       .from('obras')
-      .select('id, titulo, titulo_en, titulo_fr, titulo_ja, autor, tecnica, medidas, precio, tipo, imagen_1, imagen_2, imagen_3')
+      .select('id, titulo, titulo_en, autor, tecnica, medidas, medidas_en, precio, tipo, imagen_1, imagen_2, imagen_3')
       .order('titulo', { ascending: true })
 
     if (error) {
@@ -560,7 +578,9 @@ const obrasProcesadas = computed(() => {
 
   if (filtroPrecio.value !== 'Todos') {
     filtradas = filtradas.filter(o => {
-      const precioNumerico = Number(String(o.precio).replace(/[^0-9.]/g, ''))
+      const limpio = String(o.precio ?? '').replace(/[^0-9.]/g, '')
+      const precioNumerico = limpio === '' ? NaN : Number(limpio)
+      if (!Number.isFinite(precioNumerico) || precioNumerico <= 0) return false
       if (filtroPrecio.value === 'bajo') return precioNumerico < 1000
       if (filtroPrecio.value === 'medio') return precioNumerico >= 1000 && precioNumerico <= 5000
       if (filtroPrecio.value === 'alto') return precioNumerico > 5000

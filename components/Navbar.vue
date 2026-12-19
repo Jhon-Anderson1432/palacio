@@ -1,5 +1,6 @@
 <template>
   <nav 
+    ref="navRootRef"
     :class="[
       'fixed top-0 left-0 w-full z-50 border-b border-white/10 px-4 md:px-8 lg:px-12 py-3 transition-all duration-300 ease-in-out', 
       menuMovilAbierto 
@@ -29,12 +30,14 @@
         <!-- Logo Palacio Nacional -->
         <NuxtLink 
           to="/" 
-          class="flex items-center gap-2 group focus:outline-none"
+          class="flex items-center gap-2 group focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]/60 rounded-lg"
           aria-label="Palacio Nacional Medellín - Inicio"
         >
           <NuxtImg 
             src="/logon.png" 
             alt="Logo Palacio Nacional Medellín" 
+            width="500"
+            height="500"
             class="h-8 md:h-10 w-auto object-contain transition-transform duration-300 group-hover:scale-105 drop-shadow-[0_0_15px_rgba(212,175,55,0.25)]" 
             loading="eager"
           />
@@ -69,7 +72,7 @@
         <!-- Selector de Idioma -->
         <div class="relative">
           <button 
-            @click="dropdownAbierto = !dropdownAbierto"
+            @click="toggleDropdownIdioma"
             class="flex items-center gap-1.5 px-3 py-1.5 md:py-2 bg-black/60 border border-white/15 hover:border-[#D4AF37]/60 rounded-full text-[#D4AF37] transition-all uppercase tracking-widest text-[10px] font-bold shadow-sm focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50"
             :aria-expanded="dropdownAbierto"
             aria-haspopup="true"
@@ -110,7 +113,7 @@
 
         <!-- Botón Hamburguesa Móvil (lg:hidden) -->
         <button 
-          @click="menuMovilAbierto = !menuMovilAbierto"
+          @click="toggleMenuMovil"
           class="lg:hidden p-2 rounded-lg bg-white/5 border border-white/10 hover:border-[#D4AF37]/50 text-white hover:text-[#D4AF37] transition-all focus:outline-none focus:ring-2 focus:ring-[#D4AF37]/50"
           :aria-expanded="menuMovilAbierto"
           aria-label="Abrir menú de navegación"
@@ -133,7 +136,7 @@
       <div 
         v-if="menuMovilAbierto" 
         @click="menuMovilAbierto = false"
-        class="lg:hidden fixed inset-0 top-[56px] bg-black/90 z-30"
+        class="lg:hidden fixed inset-0 top-[56px] sm:top-[60px] md:top-[64px] bg-black/90 z-30"
         aria-hidden="true"
       ></div>
     </transition>
@@ -142,7 +145,7 @@
     <transition name="mobile-menu">
       <div 
         v-if="menuMovilAbierto" 
-        class="lg:hidden fixed inset-x-0 top-[56px] md:top-[64px] bg-[#0c0c0c] border-b-2 border-[#D4AF37]/60 shadow-[0_30px_70px_rgba(0,0,0,1)] z-40 px-5 py-6 flex flex-col gap-2.5 max-h-[calc(100vh-56px)] overflow-y-auto"
+        class="lg:hidden fixed inset-x-0 top-[56px] sm:top-[60px] md:top-[64px] bg-[#0c0c0c] border-b-2 border-[#D4AF37]/60 shadow-[0_30px_70px_rgba(0,0,0,1)] z-40 px-5 py-6 flex flex-col gap-2.5 max-h-[calc(100vh-56px)] overflow-y-auto"
       >
 
         <!-- Enlaces de navegación móvil (Tarjetas sólidas de alto contraste) -->
@@ -182,12 +185,27 @@
 <script setup>
 // ESTADOS GLOBALES SEGUROS SSR
 const searchQuery = useState('searchQuery', () => '')
-const idiomaGlobal = useState('idiomaGlobal', () => 'es')
+const idiomaGlobal = useIdiomaGlobal()
 
 // INYECCIÓN DE ENRUTAMIENTO NATIVO NUXT
 const route = useRoute()
+const navRootRef = ref(null)
 const dropdownAbierto = ref(false)
 const menuMovilAbierto = ref(false)
+
+const toggleDropdownIdioma = () => {
+  dropdownAbierto.value = !dropdownAbierto.value
+  if (dropdownAbierto.value) {
+    menuMovilAbierto.value = false
+  }
+}
+
+const toggleMenuMovil = () => {
+  menuMovilAbierto.value = !menuMovilAbierto.value
+  if (menuMovilAbierto.value) {
+    dropdownAbierto.value = false
+  }
+}
 
 // Cerrar menú móvil al cambiar de ruta
 watch(() => route.path, () => {
@@ -200,6 +218,27 @@ watch(menuMovilAbierto, (abierto) => {
   if (import.meta.client) {
     document.body.style.overflow = abierto ? 'hidden' : ''
   }
+})
+
+onMounted(() => {
+  if (!import.meta.client) return
+  const manejarClickFuera = (e) => {
+    if (!navRootRef.value?.contains(e.target)) {
+      dropdownAbierto.value = false
+    }
+  }
+  const manejarEscape = (e) => {
+    if (e.key === 'Escape') {
+      dropdownAbierto.value = false
+      menuMovilAbierto.value = false
+    }
+  }
+  document.addEventListener('click', manejarClickFuera)
+  document.addEventListener('keydown', manejarEscape)
+  onBeforeUnmount(() => {
+    document.removeEventListener('click', manejarClickFuera)
+    document.removeEventListener('keydown', manejarEscape)
+  })
 })
 
 onBeforeUnmount(() => {
@@ -289,24 +328,6 @@ const TRADUCCIONES = {
   }
 }
 
-const METADATOS_SEO = {
-  'home': {
-    es: { title: "Palacio Nacional Medellín | Centro Histórico y Gastronomía", desc: "Explora la joya arquitectónica del centro de Medellín. Arte, historia y la mejor gastronomía en un solo lugar." }
-  },
-  'exposiciones': {
-    es: { title: "Galerías de Arte Palacio Nacional | Exposiciones en Medellín", desc: "Visita nuestras salas de exposición permanente y temporal. Un viaje a través del arte local e internacional." }
-  },
-  'sky-bar': {
-    es: { title: "Sky Bar Café | Terraza Bar en el Palacio Nacional", desc: "Disfruta de cócteles de autor, cafés premium y la mejor vista diurna del centro de Medellín en el piso 5." }
-  },
-  'chao-pescado': {
-    es: { title: "Chao Pescao | Restaurante en el Centro de Medellín", desc: "El verdadero sabor del mar y platos ejecutivos de alta calidad en el piso 5 del Palacio Nacional." }
-  },
-  'chao-cafe': {
-    es: { title: "Chao Café | Cafetería Artesanal en el Palacio Nacional", desc: "Bebidas calientes artesanales, repostería exclusiva y un espacio de tranquilidad en el corazón de Medellín." }
-  }
-}
-
 // COMPUTADOS
 const nombreIdiomaActual = computed(() => NOMBRES_IDIOMAS[idiomaGlobal.value] || 'ES')
 const t = computed(() => TRADUCCIONES[idiomaGlobal.value] || TRADUCCIONES.es)
@@ -333,29 +354,6 @@ const cambiarIdioma = (nuevoIdioma) => {
   idiomaGlobal.value = nuevoIdioma
   dropdownAbierto.value = false
 }
-
-// ==========================================
-// PILLAR SEO: Inyección Dinámica Server-Side (Nuxt 3)
-// ==========================================
-useHead(() => {
-  const path = route.path
-  let claveContexto = 'home'
-
-  if (path.includes('exposiciones')) claveContexto = 'exposiciones'
-  else if (path.includes('sky-bar')) claveContexto = 'sky-bar'
-  else if (path.includes('chao-pescado')) claveContexto = 'chao-pescado'
-  else if (path.includes('chao-cafe')) claveContexto = 'chao-cafe'
-
-  const idiomaActual = idiomaGlobal.value === 'es' ? 'es' : 'es' // Fallback forzado a español por SEO Local
-  const metaData = METADATOS_SEO[claveContexto]?.[idiomaActual] || METADATOS_SEO['home']['es']
-
-  return {
-    title: metaData.title,
-    meta: [
-      { name: 'description', content: metaData.desc }
-    ]
-  }
-})
 </script>
 
 <style scoped>

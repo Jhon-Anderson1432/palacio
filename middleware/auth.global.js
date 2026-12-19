@@ -17,9 +17,9 @@ export default defineNuxtRouteMiddleware((to) => {
   const esRutaAdmin = path.startsWith('/adminpanel02402110')
   const esRutaPos = path.startsWith('/terminal-pos')
 
-  // 4. Si intenta entrar a administración sin sesión -> Forzar /loginadmin (NUNCA a /)
+  // 4. Si intenta entrar a administración sin sesión -> Forzar /LoginAdmin (NUNCA a /)
   if (esRutaAdmin && !user.value) {
-    return navigateTo('/loginadmin')
+    return navigateTo('/LoginAdmin')
   }
 
   // 5. Si intenta entrar al POS sin sesión -> Forzar login de meseras

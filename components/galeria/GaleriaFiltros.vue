@@ -176,7 +176,7 @@
 
               <div class="h-px bg-white/10 my-1"></div>
 
-              <div v-if="artistasFiltrados.length === 0" class="px-4 py-3 text-xs text-neutral-500 italic">
+              <div v-if="artistasFiltrados.length === 0" class="px-4 py-3 text-xs text-neutral-400 italic">
                 {{ t.noArtistsFound }}
               </div>
 
@@ -201,25 +201,23 @@
             <button 
               type="button" 
               @click="toggleDropdownTecnica"
-              class="w-full bg-[#141414] border border-white/15 hover:border-[#D4AF37]/50 focus:border-[#D4AF37] rounded-2xl py-3 pl-10 pr-9 text-white text-xs outline-none transition-all font-light shadow-inner flex items-center justify-between text-left cursor-pointer"
+              class="w-full bg-[#141414] border border-white/15 hover:border-[#D4AF37]/50 focus:border-[#D4AF37] rounded-2xl py-3 pl-10 pr-9 text-xs outline-none transition-all font-light shadow-inner flex items-center justify-between text-left cursor-pointer"
               :class="{ 'border-[#D4AF37] ring-2 ring-[#D4AF37]/20': dropdownTecnicaAbierto }"
               aria-label="Filtrar por técnica"
               :aria-expanded="dropdownTecnicaAbierto"
             >
-              <span class="truncate" :class="{ 'text-[#D4AF37] font-medium': filtroTecnica !== 'Todos', 'text-neutral-300': filtroTecnica === 'Todos' }">
+              <span class="truncate" :class="filtroTecnica !== 'Todos' ? 'text-[#D4AF37] font-medium' : 'text-neutral-300'">
                 {{ filtroTecnica === 'Todos' ? t.allTechniques : filtroTecnica }}
               </span>
             </button>
-            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400 text-xs pointer-events-none select-none">🎨</span>
-            <button
-              type="button"
-              @click="toggleDropdownTecnica"
-              class="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-[#D4AF37] text-xs transition-transform duration-200 select-none"
+            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400 text-xs pointer-events-none select-none" aria-hidden="true">🎨</span>
+            <span
+              class="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 text-xs transition-transform duration-200 select-none pointer-events-none"
               :class="{ 'rotate-180 text-[#D4AF37]': dropdownTecnicaAbierto }"
-              aria-label="Abrir listado de técnicas"
+              aria-hidden="true"
             >
               ▼
-            </button>
+            </span>
           </div>
 
           <!-- Menú desplegable con scroll de técnicas -->
@@ -261,25 +259,23 @@
             <button 
               type="button" 
               @click="toggleDropdownPrecio"
-              class="w-full bg-[#141414] border border-white/15 hover:border-[#D4AF37]/50 focus:border-[#D4AF37] rounded-2xl py-3 pl-10 pr-9 text-white text-xs outline-none transition-all font-light shadow-inner flex items-center justify-between text-left cursor-pointer"
+              class="w-full bg-[#141414] border border-white/15 hover:border-[#D4AF37]/50 focus:border-[#D4AF37] rounded-2xl py-3 pl-10 pr-9 text-xs outline-none transition-all font-light shadow-inner flex items-center justify-between text-left cursor-pointer"
               :class="{ 'border-[#D4AF37] ring-2 ring-[#D4AF37]/20': dropdownPrecioAbierto }"
               aria-label="Filtrar por rango de precio"
               :aria-expanded="dropdownPrecioAbierto"
             >
-              <span class="truncate" :class="{ 'text-[#D4AF37] font-medium': filtroPrecio !== 'Todos', 'text-neutral-300': filtroPrecio === 'Todos' }">
+              <span class="truncate" :class="filtroPrecio !== 'Todos' ? 'text-[#D4AF37] font-medium' : 'text-neutral-300'">
                 {{ etiquetaPrecioActual }}
               </span>
             </button>
-            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400 text-xs pointer-events-none select-none">🏷️</span>
-            <button
-              type="button"
-              @click="toggleDropdownPrecio"
-              class="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-[#D4AF37] text-xs transition-transform duration-200 select-none"
+            <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400 text-xs pointer-events-none select-none" aria-hidden="true">🏷️</span>
+            <span
+              class="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 text-xs transition-transform duration-200 select-none pointer-events-none"
               :class="{ 'rotate-180 text-[#D4AF37]': dropdownPrecioAbierto }"
-              aria-label="Abrir listado de rangos de precio"
+              aria-hidden="true"
             >
               ▼
-            </button>
+            </span>
           </div>
 
           <!-- Menú desplegable de rangos de precio -->
@@ -316,7 +312,7 @@
             <span class="text-sm leading-none">✕</span>
             <span>{{ t.clearFilter }}</span>
           </button>
-          <div v-else class="text-center sm:text-left text-[11px] text-neutral-500 uppercase tracking-widest px-2 select-none">
+          <div v-else class="text-center sm:text-left text-[11px] text-neutral-400 uppercase tracking-widest px-2 select-none">
             {{ totalResultados }} {{ t.resultsCount }}
           </div>
         </div>
@@ -576,7 +572,10 @@ const cerrarTodosLosDropdowns = () => {
 onMounted(() => {
   const handleClickFuera = (e) => {
     if (artistaComboboxRef.value && !artistaComboboxRef.value.contains(e.target)) {
-      dropdownArtistaAbierto.value = false
+      if (dropdownArtistaAbierto.value) {
+        dropdownArtistaAbierto.value = false
+        emit('update:busquedaArtistaTexto', props.filtroArtista === 'Todos' ? '' : props.filtroArtista)
+      }
     }
     if (tecnicaDropdownRef.value && !tecnicaDropdownRef.value.contains(e.target)) {
       dropdownTecnicaAbierto.value = false
